@@ -1,8 +1,12 @@
-"""Parse the header of a Hercules level container and measure its regions.
+"""Parse a Hercules level container.
 
-Two container versions ship: `i2.4`/`i2.5` for the nine ENGINE1 levels and
-`i1.a` for the three ENGINE3 ones. They differ by one extra word before the
-pointer run, so the pointers are found by version rather than by a constant.
+The grammar is ENGINE1's own, read out of its header parser at 0x80048250 and
+its video-memory upload at 0x80039720 rather than guessed from the bytes.
+
+A pointer field holds a **self-relative** offset: the region it names starts at
+the field's own address plus the value, low two bits cleared. That is why the
+raw values fall into chains four apart -- consecutive fields naming adjacent
+regions differ by the field stride, not by anything in the data.
 """
 import os
 import struct
@@ -16,8 +20,20 @@ NAMES = ["PLAYROOM", "TRAINING GROUND", "TRAINING GAUNTLET", "FOREST OF CENTAURS
          "CYCLOPS CHASE", "BATTLE OF TITANS", "PASSAGEWAYS TORMENT", "VORTEX OF SOULS"]
 ENGINE = {2: 3, 8: 3, 10: 3}
 
-ATLAS_W, ATLAS_H = 768, 512
-ATLAS_BYTES = ATLAS_W * ATLAS_H
+ATLAS = dict(vram_x=384, vram_y=0, w=384, h=512)     # halfwords; from the upload RECT
+ATLAS2 = dict(vram_x=768, vram_y=256, w=256, h=224)
+CLUTS = dict(vram_x=768, vram_y=480, w=256, h=32)
+ATLAS_TEXELS = ATLAS["w"] * 4
+ATLAS_ROWS = ATLAS["h"]
+PAGE_TEXELS = 256
+PAGE_X0 = ATLAS["vram_x"] // 64
+
+FIELDS_1 = dict(atlas=0x14, atlas2=0x18, clut=0x1c, shade=0x20, r4=0x24, cells=0x28, tint=0x2c)
+# ENGINE3's container carries one more pointer than ENGINE1's, so the run is
+# both shifted and longer; the uploads at 0x800390a4/0x800390dc/0x80039108 fix
+# the first four and the file ending exactly at shade+0x200 fixes the rest.
+FIELDS_3 = dict(atlas=0x18, atlas2=0x1c, clut=0x20, shade=0x24,
+                r4=0x28, cells=0x2c, extra=0x30, tint=0x34)
 
 
 class Level:
@@ -27,62 +43,67 @@ class Level:
         self.engine = ENGINE.get(index, 1)
         self.data = disc.read_file(f"L{index}.1")
         self.version = self.data[:4].decode("ascii", "replace")
-        self.declared = struct.unpack_from("<I", self.data, 4)[0]
-        wide = self.version == "i1.a"
-        base = 0x18 if wide else 0x14
-        n = 7 if wide else 6
-        self.ptrs = list(struct.unpack_from(f"<{n}I", self.data, base))
-        self.tint = self.data[base + n * 4: base + n * 4 + 3]
-        self.sub = list(struct.unpack_from("<5I", self.data, base + n * 4 + 4))
-        self.body = base + n * 4 + 4 + 20
+        self.resident = struct.unpack_from("<I", self.data, 4)[0]
+        self.f = FIELDS_3 if self.version == "i1.a" else FIELDS_1
+        for name, off in self.f.items():
+            if name == "tint":
+                continue
+            setattr(self, name, self.deref(off))
+        self.tint = self.data[self.f["tint"]:self.f["tint"] + 3][::-1]
+        # Only ENGINE1's parser has been read, so only i2.x gets a count layout.
+        self.counted = self.version != "i1.a"
+        if not self.counted:
+            self.nptr = self.n1 = self.n2 = self.n3 = self.n4 = self.n5 = 0
+            self.ptrs, self.arrays_at = [], None
+            return
+        (self.nptr, self.n5, self.n1, self.n2,
+         self.n3, self.n4) = struct.unpack_from("<6H", self.data, 8)
+        base = self.f["tint"] + 4
+        self.ptrs = [self.deref(base + 4 * i) for i in range(self.nptr + 4)]
+        self.arrays_at = base + 4 * (self.nptr + 4)
 
-    @property
-    def atlas(self):
-        return self.data[self.ptrs[0]:self.ptrs[0] + ATLAS_BYTES]
+    def deref(self, field):
+        return field + (struct.unpack_from("<I", self.data, field)[0] & ~3)
 
-    def regions(self):
-        """Named byte ranges, in file order."""
-        marks = sorted(set(self.ptrs + self.sub + [self.body, self.declared, len(self.data)]))
-        label = {}
-        for i, p in enumerate(self.ptrs):
-            label.setdefault(p, []).append(f"p{i}")
-        for i, p in enumerate(self.sub):
-            label.setdefault(p, []).append(f"s{i}")
-        label.setdefault(self.body, []).append("body")
-        label.setdefault(self.declared, []).append("declared")
-        out = []
-        for a, b in zip(marks, marks[1:]):
-            out.append(("+".join(label.get(a, ["?"])), a, b))
+    def arrays(self):
+        """The five 4-byte-element arrays the header sizes, in file order."""
+        if not self.counted:
+            return []
+        out, at = [], self.arrays_at
+        for label, n in (("a1", self.n1), ("a2", self.n2), ("a3", self.n3),
+                         ("a4", self.n4), ("a5", self.n5)):
+            out.append((label, at, at + 4 * n, n))
+            at += 4 * n
         return out
 
-
-def stride_score(buf, s):
-    """Mean |b[i] - b[i+s]|; a record stride shows as a local minimum."""
-    n = min(len(buf) - s, 60000)
-    if n <= 0:
-        return None
-    return sum(abs(buf[i] - buf[i + s]) for i in range(n)) / n
-
-
-def best_strides(buf, lo=2, hi=64):
-    scores = [(stride_score(buf, s), s) for s in range(lo, hi + 1)]
-    scores = [(v, s) for v, s in scores if v is not None]
-    return sorted(scores)
+    def regions(self):
+        marks = {self.arrays_at: "arrays"} if self.counted else {}
+        for name, off in self.f.items():
+            if name == "tint":
+                continue
+            marks.setdefault(getattr(self, name), name)
+        for i, p in enumerate(self.ptrs):
+            marks.setdefault(p, f"ptr{i}")
+        marks.setdefault(self.resident, "resident-end")
+        marks.setdefault(len(self.data), "file-end")
+        keys = sorted(marks)
+        return [(marks[a], a, b) for a, b in zip(keys, keys[1:])] + [(marks[keys[-1]], keys[-1], keys[-1])]
 
 
 if __name__ == "__main__":
     d = open_disc()
     for i in range(12):
         lv = Level(d, i)
-        print(f"L{i}  {lv.version}  engine{lv.engine}  {lv.name}"
-              f"   declared=0x{lv.declared:x} iso=0x{len(lv.data):x} tint={lv.tint.hex()}")
+        tot = lv.n1 + lv.n2 + lv.n3 + lv.n4 + lv.n5
+        print(f"L{i:<2d} {lv.version} engine{lv.engine}  {lv.name}")
+        if lv.counted:
+            print(f"     resident=0x{lv.resident:x}  iso=0x{len(lv.data):x}  tint=#{lv.tint.hex()}  "
+                  f"{lv.nptr + 4} pointers  arrays at 0x{lv.arrays_at:x} "
+                  f"({lv.n1}+{lv.n2}+{lv.n3}+{lv.n4}+{lv.n5} = {tot} records)")
+        else:
+            print(f"     resident=0x{lv.resident:x}  iso=0x{len(lv.data):x}  tint=#{lv.tint.hex()}  "
+                  f"(count layout unread: ENGINE3's header parser not followed)")
         for tag, a, b in lv.regions():
-            seg = lv.data[a:b]
-            note = ""
-            if tag.startswith("p0"):
-                note = "  <- 768x512 8bpp atlas"
-            elif len(seg) > 64 and not tag.startswith("p1"):
-                top = best_strides(seg[:40000])[:3]
-                note = "  strides " + " ".join(f"{s}:{v:.1f}" for v, s in top)
-            print(f"     {tag:10s} 0x{a:06x}..0x{b:06x} len=0x{b - a:<7x}{note}")
-        print()
+            if a == b:
+                continue
+            print(f"       {tag:12s} 0x{a:06x}..0x{b:06x}  len=0x{b - a:x}")

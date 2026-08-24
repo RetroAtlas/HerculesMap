@@ -4,20 +4,61 @@ Every file lifted out of [MetalSlugMap](https://github.com/RetroAtlas/MetalSlugM
 
 | File | Status |
 | --- | --- |
-| `tools/disc.py` | unmodified |
-| `tools/tim.py` | unmodified |
+| `tools/disc.py` | unmodified, and worked first try |
 | `tools/png.py` | unmodified |
-| `tools/vram.py` | unmodified |
-| `tools/mips.py` | unmodified |
+| `tools/mips.py` | unmodified as a library; its CLI is unusable here |
+| `tools/tim.py` | unmodified, and correctly finds nothing |
+| `tools/vram.py` | unmodified, but only one six-line function was usable |
 
-## Notes
+## Per file
 
-- `disc.py` — read the Hercules disc on the first try, directory tree and all. Its docstring names Metal Slug X and claims a flat top-level set, which is wrong here (16 directories), but that is prose, not behaviour. Its basename keying survives: 307 files, 307 distinct basenames.
-- `tim.py` / `vram.py` — imported and exercised, and both correctly report **nothing**: Hercules stores no TIM records at all (0 records, 0% coverage, in every level file). They stay in the tree because that null result is the measurement, and because the sprite banks under `/SD*` have not been checked yet.
-- `mips.py` — used as a library (`decode`, `listing`) and unmodified. Its **CLI is not reusable**: it defaults `--file` to `SLUS_012.12`, reads `$METAL_SLUG_DISC_X`, and hardcodes `EXE_BASE = 0x80010000 - 0x800`. Hercules has four PS-EXEs at two different bases, so `herc_code.py` reads each one's load address out of its own header instead. The decoder underneath needed nothing.
-- `png.py` — unmodified.
+### `disc.py` — unmodified
 
-## Second pass — what the art pipeline needed
+Read the Hercules disc on the first attempt, directory tree included. Two notes for whoever extracts this later.
 
-- `vram.py` — **not usable as-is, and not modified.** Its `Vram` class models video memory as a destination for TIM uploads, and Hercules never uploads one: a level ships a raw 384x512-halfword *slice* of video memory with no record structure at all, so there is nothing to replay. Only `rgba()`, six lines of RGB555 unpacking, carried over; `herc_art.py` imports that one function and models the atlas as a flat texel grid instead. The `blank`/`written` bookkeeping that Metal Slug needs to pick a memory state has no counterpart here, because nothing streams over anything.
-- `tim.py` — dead for this game. Kept only as the record of the null result.
+Its docstring names Metal Slug X and says the disc is "a flat set of top-level files". That is wrong here — Hercules has 16 directories — but it is prose, not behaviour: the recursive walk already handled them.
+
+Its basename keying is the real portability question, and the Metal Slug notes flag it as safe "only because no basename repeats". That had to be **checked, not assumed**: `herc_disc.py` walks the tree independently and confirms 307 files with 307 distinct basenames. It holds, but the check is now a tool rather than a comment, because the next disc may not be so lucky.
+
+### `png.py` — unmodified
+
+Nothing to say. A dependency-free RGBA writer is a dependency-free RGBA writer.
+
+### `mips.py` — unmodified, and half of it is dead weight
+
+`decode()` and `listing()` came over untouched and needed nothing; MIPS is MIPS.
+
+The **CLI around them is not portable at all**, and in three separate ways rather than one. It defaults `--file` to `SLUS_012.12`; it reads `$METAL_SLUG_DISC_X`; and it hardcodes `EXE_BASE = 0x80010000 - 0x800`, a single load address for a single executable. Hercules has four PS-EXEs at two different bases, and its overlays are a third case again. So `herc_code.py` supplies its own front end and reads each file's load address out of its own PS-EXE header — which is strictly better than a constant, and would have saved MetalSlugMap the work of recovering load addresses from where a file's own jumps land.
+
+The honest read: `decode`/`listing` are shared code; everything below `if __name__` is Metal Slug's, and a shared library should not ship it.
+
+### `tim.py` — unmodified, and the null result is the point
+
+Exercised against every level file and reports **0 records, 0.0% coverage**. Both entry points agree: the magic-word scan (`find_tims`) and the length-validated walk. Hercules stores no TIM anywhere in its level data.
+
+Kept in the tree precisely because that is a measurement, not an absence. It also still has a job to do — the 106 sprite banks under `/SD*` have not been opened, and they are the remaining candidate.
+
+Its docstring is entirely Metal Slug X's, down to naming `X*.BIN` and 256x256 4-bit pages. Left alone rather than genericised: rewriting a docstring is not evidence of anything, and a shared library would need it rewritten regardless.
+
+### `vram.py` — unmodified, and **mostly unusable**, which is the most interesting result in this file
+
+This looked like the most obviously shared module in the port — a video-memory model for a console that has exactly one video-memory layout. It is not.
+
+`vram.py` models memory as a *destination for TIM uploads*: `tim_records()` walks a file as a record chain, `upload()` replays one, `load()` replays a file's worth, and `blank()`/`written` track which rectangles have been touched so a caller can pick which memory state a piece of art was drawn under. Every one of those is built on the assumption that art arrives as self-describing records that stream over each other during play.
+
+Hercules does none of that. A level ships a raw 384x512-halfword **slice** of video memory with no record framing at all, uploaded whole at a destination the *code* names rather than the data. There is nothing to walk, nothing to replay, and nothing streams over anything — so the `blank`/`written` bookkeeping that is the heart of Metal Slug's extraction has no counterpart at all.
+
+What actually carried over is `rgba()`: six lines unpacking RGB555. `herc_art.py` imports that one function and models the atlas as a flat texel grid instead.
+
+The lesson for a future shared library: "PS1 video memory" is not the shared abstraction. RGB555 unpacking is, and CLUT indexing probably is. The upload-replay machinery is Metal Slug's streaming problem wearing a general-sounding name.
+
+## What had to be written fresh
+
+Not ports, but worth listing so the ratio is visible — five files came over, four were written:
+
+- `herc_disc.py` — path-aware tree walk over `disc.py`, and the basename-collision check.
+- `herc_code.py` — PS-EXE loader that takes the base from the header, plus immediate/word/byte search and a `lui`-aware cross-referencer.
+- `herc_level.py` — the container parser, written against ENGINE1's own header parser rather than against the bytes.
+- `herc_art.py` — atlas, CLUT bank and cell catalogue to PNG.
+
+Roughly: the disc layer and the pixel-format leaves ported cleanly, the disassembler ported as a library only, and everything that touches how *this game* arranges its data had to be new — which is what you would hope, and is the argument for extracting a small shared core rather than a framework.

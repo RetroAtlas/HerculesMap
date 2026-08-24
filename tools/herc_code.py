@@ -75,3 +75,29 @@ if __name__ == "__main__":
             print(f"  jal from 0x{x:08x}")
     if a.at:
         print(listing(blob, base, a.at, a.count))
+
+
+def xrefs(blob, base, target):
+    """Addresses of instructions that reach `target` via lui + a matching low half."""
+    hi, lo = (target >> 16) & 0xFFFF, target & 0xFFFF
+    if lo & 0x8000:
+        hi = (hi + 1) & 0xFFFF
+    ws = list(words(blob, base))
+    idx = {a: w for a, w in ws}
+    out = []
+    for a, w in ws:
+        if (w >> 26) != 0x0F or (w & 0xFFFF) != hi:
+            continue
+        rt = (w >> 16) & 31
+        for k in range(1, 8):
+            w2 = idx.get(a + 4 * k)
+            if w2 is None:
+                break
+            op = w2 >> 26
+            if op in (0x20, 0x21, 0x23, 0x24, 0x25, 0x28, 0x29, 0x2B, 0x09, 0x0D):
+                if ((w2 >> 21) & 31) == rt and (w2 & 0xFFFF) == lo:
+                    out.append((a + 4 * k, op))
+                    break
+            if (w2 >> 26) == 0x0F and ((w2 >> 16) & 31) == rt:
+                break
+    return out
