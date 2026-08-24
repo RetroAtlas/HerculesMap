@@ -169,7 +169,7 @@ Against, and this is a scope risk rather than a feasibility risk: **assembling a
 
 The single question that decides how much bigger this is, and which this spike did **not** answer: **are the nine ENGINE1 levels planar enough to flatten?** They are side-scrollers, so their meshes are plausibly near-flat with depth used only for parallax and lighting, in which case an orthographic projection yields a clean level map and the renderer stays simple. If they are not, every map view becomes a camera choice.
 
-Recommended next step, before any viewer work: a second narrow spike that decodes the vertex arrays and the per-batch transforms for one ENGINE1 level — Medusa Battle is the smallest, at 239 cells and 738 header records — and answers the planarity question by measuring the spread of transformed z. That is a bounded piece of work with a clear yes/no at the end, and it is the difference between a two-week map and a two-month one.
+Recommended next step, before any viewer work: a second narrow spike that decodes the vertex arrays and the per-batch transforms for one ENGINE1 level — Medusa Battle is the smallest, at 239 cells and 70 array records — and answers the planarity question by measuring the spread of transformed z. That is a bounded piece of work with a clear yes/no at the end, and it is the difference between a two-week map and a two-month one.
 
 ## Loose ends, honestly listed
 
