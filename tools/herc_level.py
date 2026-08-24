@@ -50,24 +50,29 @@ class Level:
                 continue
             setattr(self, name, self.deref(off))
         self.tint = self.data[self.f["tint"]:self.f["tint"] + 3][::-1]
-        # Only ENGINE1's parser has been read, so only i2.x gets a count layout.
-        self.counted = self.version != "i1.a"
-        if not self.counted:
-            self.nptr = self.n1 = self.n2 = self.n3 = self.n4 = self.n5 = 0
-            self.ptrs, self.arrays_at = [], None
+        base = self.f["tint"] + 4
+        if self.version == "i1.a":
+            # ENGINE3 (0x800456c0): +0x0a counts the pointer run, whose entries
+            # align to a halfword rather than a word, and the remaining header
+            # u16s are per-level scalars it stores as bytes -- not array lengths.
+            self.arrays_at = None
+            self.n1 = self.n2 = self.n3 = self.n4 = self.n5 = 0
+            self.nptr = struct.unpack_from("<H", self.data, 0x0a)[0]
+            self.ptrs = [self.deref(base + 4 * i, ~1) for i in range(self.nptr)]
+            self.scalars = struct.unpack_from("<7H", self.data, 8)
             return
         (self.nptr, self.n5, self.n1, self.n2,
          self.n3, self.n4) = struct.unpack_from("<6H", self.data, 8)
-        base = self.f["tint"] + 4
+        self.scalars = ()
         self.ptrs = [self.deref(base + 4 * i) for i in range(self.nptr + 4)]
         self.arrays_at = base + 4 * (self.nptr + 4)
 
-    def deref(self, field):
-        return field + (struct.unpack_from("<I", self.data, field)[0] & ~3)
+    def deref(self, field, align=~3):
+        return field + (struct.unpack_from("<I", self.data, field)[0] & align)
 
     def arrays(self):
         """The five 4-byte-element arrays the header sizes, in file order."""
-        if not self.counted:
+        if self.arrays_at is None:
             return []
         out, at = [], self.arrays_at
         for label, n in (("a1", self.n1), ("a2", self.n2), ("a3", self.n3),
@@ -77,7 +82,7 @@ class Level:
         return out
 
     def regions(self):
-        marks = {self.arrays_at: "arrays"} if self.counted else {}
+        marks = {self.arrays_at: "arrays"} if self.arrays_at else {}
         for name, off in self.f.items():
             if name == "tint":
                 continue
@@ -96,13 +101,13 @@ if __name__ == "__main__":
         lv = Level(d, i)
         tot = lv.n1 + lv.n2 + lv.n3 + lv.n4 + lv.n5
         print(f"L{i:<2d} {lv.version} engine{lv.engine}  {lv.name}")
-        if lv.counted:
+        if lv.arrays_at:
             print(f"     resident=0x{lv.resident:x}  iso=0x{len(lv.data):x}  tint=#{lv.tint.hex()}  "
                   f"{lv.nptr + 4} pointers  arrays at 0x{lv.arrays_at:x} "
                   f"({lv.n1}+{lv.n2}+{lv.n3}+{lv.n4}+{lv.n5} = {tot} records)")
         else:
             print(f"     resident=0x{lv.resident:x}  iso=0x{len(lv.data):x}  tint=#{lv.tint.hex()}  "
-                  f"(count layout unread: ENGINE3's header parser not followed)")
+                  f"{lv.nptr} pointers  scalars {list(lv.scalars)}")
         for tag, a, b in lv.regions():
             if a == b:
                 continue

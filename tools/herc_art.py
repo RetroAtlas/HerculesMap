@@ -15,12 +15,16 @@ from png import write_png
 from vram import rgba
 
 CLUT_BYTES = 0x3F00
-CLUT_SLOTS = CLUT_BYTES // 32          # 504: 63 palettes at each of 8 shade levels
-SHADE_STRIDE = 64                      # the renderer steps a shade level by 64 clut ids
+CLUT_COLS = 16                         # the bank is 256 halfwords wide, so 16 palettes per row
+CLUT_SLOTS = CLUT_BYTES // 32          # 504 of the 512 slots the upload RECT covers
+# A column is one palette and a row is a shade level: the renderer picks its
+# palette as 30768 + (shade << 6), which walks down rows at a fixed column, and
+# a catalogue cell names only the column. Row 0 is the unshaded palette.
 
 
-def cluts(lv):
-    return [struct.unpack_from("<16H", lv.data, lv.clut + 32 * i) for i in range(CLUT_SLOTS)]
+def cluts(lv, shade=0):
+    base = lv.clut + 32 * CLUT_COLS * shade
+    return [struct.unpack_from("<16H", lv.data, base + 32 * i) for i in range(CLUT_COLS)]
 
 
 def texel(atlas, x, y):
@@ -48,7 +52,7 @@ def catalogue(lv):
         us = (data[o], data[o + 4], data[o + 8], data[o + 10])
         vs = (data[o + 1], data[o + 5], data[o + 9], data[o + 11])
         u0, u1, v0, v1 = min(us), max(us), min(vs), max(vs)
-        if u1 <= u0 or v1 <= v0 or clut >= CLUT_SLOTS:
+        if u1 <= u0 or v1 <= v0 or clut >= CLUT_COLS:
             continue
         out.append(dict(off=o, tpage=tpage, clut=clut, u=u0, v=v0,
                         w=u1 - u0 + 1, h=v1 - v0 + 1))

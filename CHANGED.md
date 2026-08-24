@@ -54,11 +54,22 @@ The lesson for a future shared library: "PS1 video memory" is not the shared abs
 
 ## What had to be written fresh
 
-Not ports, but worth listing so the ratio is visible — five files came over, four were written:
+Not ports, but worth listing so the ratio is visible — five files came over, five were written:
 
 - `herc_disc.py` — path-aware tree walk over `disc.py`, and the basename-collision check.
 - `herc_code.py` — PS-EXE loader that takes the base from the header, plus immediate/word/byte search and a `lui`-aware cross-referencer.
-- `herc_level.py` — the container parser, written against ENGINE1's own header parser rather than against the bytes.
+- `herc_level.py` — the container parser, written against both engines' own header parsers rather than against the bytes.
 - `herc_art.py` — atlas, CLUT bank and cell catalogue to PNG.
+- `herc_mesh.py` — geometry batches: vertex words, quad index words, and the cell each quad wears.
 
 Roughly: the disc layer and the pixel-format leaves ported cleanly, the disassembler ported as a library only, and everything that touches how *this game* arranges its data had to be new — which is what you would hope, and is the argument for extracting a small shared core rather than a framework.
+
+## What the second pass added to the ledger
+
+Nothing further ported, but two of the judgements above hardened.
+
+`vram.py`'s uselessness is now the settled result rather than a first impression. Hercules never builds a video-memory image incrementally: three `LoadImage` calls place the atlas, the second texture slice and the CLUT bank at fixed rectangles the *code* names, and that is the whole of it. There is no upload chain, no ordering question, and nothing to be resident-or-not — so `blank`, `written`, `tim_records`, `upload` and `load` have no caller here and never will. `rgba()` alone earns its place.
+
+`png.py` remains the cleanest port of the five: three tools now write PNGs through it — cell sheets, video-memory slices and textured geometry — and it has needed nothing.
+
+The candidate shared core, on this evidence, is small: an ISO9660 raw-sector reader, an RGB555 unpacker, a PNG writer, and a MIPS decoder that takes its load address from the caller. Everything above that line was game-specific in both games, including the parts that carried general-sounding names.
