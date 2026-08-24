@@ -13,3 +13,6 @@ Every file lifted out of [MetalSlugMap](https://github.com/RetroAtlas/MetalSlugM
 ## Notes
 
 - `disc.py` — read the Hercules disc on the first try, directory tree and all. Its docstring names Metal Slug X and claims a flat top-level set, which is wrong here (16 directories), but that is prose, not behaviour. Its basename keying survives: 307 files, 307 distinct basenames.
+- `tim.py` / `vram.py` — imported and exercised, and both correctly report **nothing**: Hercules stores no TIM records at all (0 records, 0% coverage, in every level file). They stay in the tree because that null result is the measurement, and because the sprite banks under `/SD*` have not been checked yet.
+- `mips.py` — used as a library (`decode`, `listing`) and unmodified. Its **CLI is not reusable**: it defaults `--file` to `SLUS_012.12`, reads `$METAL_SLUG_DISC_X`, and hardcodes `EXE_BASE = 0x80010000 - 0x800`. Hercules has four PS-EXEs at two different bases, so `herc_code.py` reads each one's load address out of its own header instead. The decoder underneath needed nothing.
+- `png.py` — unmodified.
