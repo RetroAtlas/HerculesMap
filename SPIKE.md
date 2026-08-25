@@ -1,6 +1,8 @@
 # Recon spike: Disney's Hercules Action Game (PlayStation, NTSC v1.1)
 
-**Verdict: go — and the map already exists.** Every one of the nine ENGINE1 levels now assembles from the disc into a finished picture: `tools/herc_map.py` reads the tile grid, resolves each cell to a small textured mesh, and draws the level end to end in its own colours. Nothing is compressed, nothing is compiled into per-level code, and the chain from a level's tile grid down to individual texels is decoded, implemented and rendered. See [Assembling a level](#assembling-a-level) and [Verdict](#verdict).
+**Verdict: go — and the map is built.** This document is the record of the reverse engineering; the map it concluded was worth building now exists, and [README.md](README.md) is how to use it. Every one of the nine ENGINE1 levels assembles from the disc into a finished picture, with every object the game places on it.
+
+Two things were still open when this was a spike and are now closed: **the per-batch world transform**, which turned out to be a tile grid ([Assembling a level](#assembling-a-level)), and **the object table** ([Objects](#objects)).
 
 Read [CHANGED.md](CHANGED.md) alongside this: it records what each file ported from MetalSlugMap needed, which is the other half of the exercise.
 
@@ -13,6 +15,8 @@ python3 tools/herc_level.py                # every level container, region by re
 python3 tools/herc_art.py --level 7        # every texture cell of a level, in colour
 python3 tools/herc_mesh.py --level 7       # geometry batches, decoded and drawn textured
 python3 tools/herc_map.py --level 5 --section 0    # a whole level, assembled
+python3 tools/herc_world.py                # every level: size, layers, objects
+python3 tools/herc_build.py                # the viewer's images and JSON
 python3 tools/herc_code.py --file ENGINE1. --at 0x80039720 --count 60
 ```
 
@@ -189,6 +193,23 @@ The check that settles it: read the entire tail of every ENGINE1 level as grid b
 
 `tools/herc_map.py` puts it together, and the output is the deliverable: Training Ground comes out as a grove of trees with wooden training rigs, statues and a rock face across 8832×1024; Visit to Thebes as a marble cityscape with crimson roofs, gold-capped columns, staircases and planters; Nessus Battle as a wooded riverbank; Forest of Centaurs' second section as waterfalls over golden rock under a canopy.
 
+## Objects
+
+Every level carries a flat table of the objects it places, and the layer header points at it backwards: the `s16` at `+10` is a negative self-relative offset, and the `u16` at `+8` is the count.
+
+That count **matches the table exactly in all nine levels** — 451 in Training Ground, 283 in Forest of Centaurs, 575 in Visit to Thebes, 93 in Battle of Titans, 6, 2, 2, and none in Playroom or Vortex of Souls. A record is eight bytes:
+
+```
+u16 x        world pixels, spanning the whole level across all its sections
+u16 y        world pixels
+u16 layer    always a multiple of 128, so the layer index sits in bits 7 and up
+u16 kind     the game's own object number
+```
+
+Two checks say the coordinates are world-wide rather than per-section: Training Ground's objects run to x = 31681 against a level 500 cells (32000 px) wide, and Forest of Centaurs' to 19118 against 310 cells (19840 px). That is also what pinned how sections tile — the container's `full width` field is the level's real width, so a section covers `block width` cells of it and the sections lie side by side.
+
+**The kinds have no names anywhere in the engine.** The table's own pointer is stored into a global that nothing in ENGINE1 ever reads, which places the interpretation in the per-level code overlays (`/OV/OV<n>.`) — one dispatch per level, which is also why the same kind number means different things in different levels. Recovering names means disassembling twelve overlays; it was not done, and the map ships the numbers with `annotations.json` as the place curated names go.
+
 ### What that rules out
 
 - **An Oddworld fixed-camera screen grid.** No cell-addressed camera structure, and the draw path is a perspective transform, not a screen-aligned blit of pre-rendered backdrops.
@@ -230,9 +251,17 @@ What a viewer needs beyond this is ordinary work rather than reverse engineering
 
 ## Loose ends that remain
 
-- **How sections tile horizontally.** Every grid block decodes cleanly, and a section composites correctly, but which world x a section starts at is not established — the container's `ptr0` header carries a full width (500 for Training Ground against a 138-cell block) that does not divide evenly, so the relationship is not simply `section * block width`.
-- **The per-cell attribute bits** (11 and up) — almost certainly collision and layer ordering, since a level's grids hold far more non-empty cells than drawable ones.
+- **Object kind names**, as above — the largest gap, and the one that would most improve the map. They live in twelve per-level overlays.
+- **The per-cell attribute bits** (11 and up) — almost certainly collision and draw ordering, since a level's grids hold far more non-empty cells than drawable ones. Decoding them would give the map collision outlines, which is what OddworldMap draws as `lines`.
 - **The `a1` entry's high halfword**, which the grid walker dereferences separately from the low one.
-- **The `/SD*` compression scheme**, and therefore the character and enemy sprites.
-- **ENGINE3's geometry layout.** Its container and artwork regions are confirmed and its pointer run decodes into fixed ~6 KB chunks, but those chunks are not parsed, so the three 3D levels have art but no geometry.
-- **The `a2` geometry batches**, decoded by `herc_mesh.py` but not placed. They are a separate system from the grid pieces — bigger meshes, reached through object descriptors — and are presumably the animated and interactive scenery rather than the static backdrop.
+- **The `/SD*` compression scheme**, and therefore the character and enemy sprites — which would give objects icons instead of coloured diamonds.
+- **ENGINE3's geometry layout.** Its container and artwork regions are confirmed and its pointer run decodes into fixed ~6 KB chunks, but those chunks are not parsed, so the three 3D levels have art but no map.
+- **The `a2` geometry batches**, decoded by `herc_mesh.py` but not placed. They are a separate system from the grid pieces — bigger meshes reached through object descriptors — and are presumably animated and interactive scenery rather than static backdrop.
+
+## How much is shared with the sibling maps
+
+Worth stating plainly, since it was the reason for keeping [CHANGED.md](CHANGED.md).
+
+**Nothing in the data layer is shared, and nothing could have been.** Oddworld's levels are a grid of pre-rendered camera images with TLV records on top; Metal Slug X's are a tile list plus a tilemap over bitmap tiles; Hercules' are a tile grid over *meshes*, with a texture-cell catalogue below that and a 4-bit atlas below that. Three games, three unrelated shapes. What ported unchanged was small and low: an ISO9660 raw-sector reader, an RGB555 unpacker, a PNG writer, and a MIPS decoder given its load address. Every structure-aware module had to be written twice.
+
+**The viewer is where sharing is real, but not as an engine.** Hercules' data model is levels holding one flat world plus objects; Oddworld's is levels holding paths holding cameras. A shared model would have to be the union of two things that agree on almost nothing. What genuinely repeats is the *interaction shell*: a canvas with a live-pointer map so a pinch works, world-to-screen transforms, hash permalinks, a search box with a results list, a sidebar of toggles persisted to `localStorage`, a minimap. That is a component library, not a framework — and it is what this viewer reimplements rather than imports, because there is nothing to import from yet.

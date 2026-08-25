@@ -82,3 +82,13 @@ With Hercules' levels now assembling, the comparison is worth stating, because i
 Both games are a tile list plus a tilemap. In Metal Slug X a tile-list record names a rectangle of a texture page and a palette, and a tilemap cell names a tile. In Hercules a catalogue record names a rectangle of a texture page and a palette column, and a grid cell names a **mesh** whose quads each name a catalogue record. The layer above the pixels rhymes; the layer below it does not, and no amount of shared plumbing would have bridged that.
 
 The concrete consequence for the port: `png.py` and the RGB555 unpacker served both games unchanged, `disc.py` served both unchanged, `mips.py`'s decoder served both unchanged — and every single structure-aware module had to be written twice. That is the line to extract along.
+
+## Fourth pass: the viewer
+
+Nothing further ported. The viewer under `public/` is written fresh, and the reason belongs in this log because it is the answer to what the log was for.
+
+OddworldMap's viewer is 7,168 lines across 38 modules, and its shape follows its data: levels hold paths, paths hold cameras on a grid and TLV records with per-type decoded fields, and most of the code exists to make *that* navigable — wells and doors that pair up, level graphs, field panels, per-type glossaries. Hercules has none of those things. A level is one flat world and a list of `(x, y, layer, kind)`.
+
+So what carried over is the *idiom*, not the code: dependency-free ES modules with no build step, a `state.js` holding shared state and the world-to-screen transforms, modules talking through an `emit`/`on` pair rather than importing each other both ways, settings persisted to `localStorage`, the URL as a permalink. Two specific pieces of hard-won behaviour were worth copying deliberately, both from OddworldMap's canvas: keeping a **map of live pointers** rather than one drag, so a second finger turns a pan into a pinch without ending it; and **not capturing a touch pointer** while a page zoom is in effect, since capture stops the browser ever seeing the pinch that ends it.
+
+The candidate shared library, after three games, is therefore two layers with a hole in the middle: below, a small disc-and-pixels core that already ports unchanged; above, a viewer interaction shell that repeats almost verbatim. Between them sits the per-game data model, which has been different every time.

@@ -1,0 +1,10 @@
+{
+  "note": "Curated names for object kinds. The game numbers its objects and names none of them, so anything here is hand-identified. Keys are level shorts (or \"any\" for kinds that mean the same everywhere), then the kind number.",
+  "kinds": {
+    "any": {},
+    "L1": {},
+    "L3": {},
+    "L5": {},
+    "L9": {}
+  }
+}

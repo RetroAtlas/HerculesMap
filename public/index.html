@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Hercules Map — Disney's Hercules Action Game</title>
+    <meta name="description" content="An interactive map of every level in Disney's Hercules Action Game for PlayStation, extracted from the disc." />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="css/main.css" />
+  </head>
+  <body>
+    <canvas id="map" aria-label="Level map"></canvas>
+
+    <header id="topbar">
+      <button id="menuBtn" class="icon" aria-label="Toggle sidebar" aria-expanded="true">☰</button>
+      <h1 id="title">Hercules Map</h1>
+      <div id="crumb" aria-live="polite"></div>
+      <div class="spacer"></div>
+      <label id="searchWrap">
+        <input id="search" type="search" placeholder="Search objects…" autocomplete="off"
+               aria-label="Search objects" />
+      </label>
+    </header>
+
+    <aside id="sidebar" aria-label="Levels and settings">
+      <section>
+        <h2>Levels</h2>
+        <div id="levels" role="list"></div>
+      </section>
+      <section>
+        <h2>Layers</h2>
+        <div id="layers"></div>
+      </section>
+      <section>
+        <h2>Show</h2>
+        <label><input type="checkbox" id="showObjects" checked /> Objects</label>
+        <label><input type="checkbox" id="showGrid" /> Tile grid (64 px)</label>
+        <label><input type="checkbox" id="showLabels" /> Object labels</label>
+      </section>
+      <section>
+        <h2>Object kinds</h2>
+        <div id="kinds"></div>
+      </section>
+      <section id="aboutBox">
+        <h2>About</h2>
+        <p id="about"></p>
+      </section>
+    </aside>
+
+    <div id="results" hidden role="listbox" aria-label="Search results"></div>
+
+    <div id="detail" hidden aria-live="polite">
+      <button id="detailClose" class="icon" aria-label="Close">×</button>
+      <div id="detailBody"></div>
+    </div>
+
+    <div id="mini" aria-hidden="true"><canvas id="miniCanvas"></canvas></div>
+
+    <div id="hud"><span id="coords"></span><span id="zoomLabel"></span></div>
+
+    <script type="module" src="js/main.js"></script>
+  </body>
+</html>
