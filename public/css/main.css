@@ -185,6 +185,11 @@ body.sidebar-open #sidebar { transform: none; }
 #detail dt { color: var(--dim); }
 #detail dd { margin: 0; }
 #detailClose { position: absolute; top: 6px; right: 6px; }
+#detail .nav { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
+#detail .nav .count { color: var(--dim); font-variant-numeric: tabular-nums; }
+#detail .nav button:disabled { opacity: 0.4; cursor: default; }
+#detail .nav button:last-child { margin-left: auto; }
+#detail p { margin: 8px 0 0; color: var(--dim); }
 
 #mini {
   position: fixed;

@@ -105,15 +105,32 @@ export function showDetail(o) {
   ];
   for (const [k, v] of rows) dl.append(el("dt", null, k), el("dd", null, v));
   body.append(dl);
-  const same = lvl.objects.filter((x) => x.k === o.k).length;
-  body.append(el("p", null, `${same} of this kind in ${lvl.name}.`));
-  const go = el("button", "icon");
-  go.textContent = "⌖";
-  go.style.width = "auto";
-  go.style.padding = "2px 8px";
+  // Stepping the instances of a kind is what makes one findable: a level
+  // places a hundred of some of them and nothing else distinguishes one.
+  const same = lvl.objects
+    .filter((x) => x.k === o.k)
+    .sort((a, b) => a.x - b.x || a.y - b.y);
+  const at = same.indexOf(o);
+  const nav = el("div", "nav");
+  const step = (d) => {
+    const next = same[(at + d + same.length) % same.length];
+    emit("picked", next);
+    centreOn(next.x, next.y, Math.max(state.cam.z, 0.8));
+  };
+  const prev = el("button", "icon", "\u25c0");
+  prev.title = "Previous of this kind";
+  prev.addEventListener("click", () => step(-1));
+  const next = el("button", "icon", "\u25b6");
+  next.title = "Next of this kind";
+  next.addEventListener("click", () => step(1));
+  const go = el("button", "icon", "\u2316");
   go.title = "Centre on this object";
   go.addEventListener("click", () => centreOn(o.x, o.y, Math.max(state.cam.z, 1)));
-  body.append(go);
+  nav.append(prev, el("span", "count", `${at + 1} of ${same.length}`), next, go);
+  if (same.length < 2) {
+    prev.disabled = next.disabled = true;
+  }
+  body.append(nav);
   box.hidden = false;
 }
 

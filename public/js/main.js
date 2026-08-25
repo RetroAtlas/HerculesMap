@@ -8,7 +8,9 @@ import { applyHash, selectLevel } from "./navigate.js";
 import "./interaction.js";
 import "./search.js";
 
-document.body.classList.add("sidebar-open");
+// On a narrow screen the sidebar overlays the map rather than sitting beside
+// it, so opening it by default would hide what the visitor came for.
+if (innerWidth > 720) document.body.classList.add("sidebar-open");
 restore();
 for (const [id, key] of [["showObjects", "objects"], ["showGrid", "grid"], ["showLabels", "labels"]]) {
   $(id).checked = state.show[key];
