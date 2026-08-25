@@ -54,13 +54,14 @@ The lesson for a future shared library: "PS1 video memory" is not the shared abs
 
 ## What had to be written fresh
 
-Not ports, but worth listing so the ratio is visible — five files came over, five were written:
+Not ports, but worth listing so the ratio is visible — five files came over, six were written:
 
 - `herc_disc.py` — path-aware tree walk over `disc.py`, and the basename-collision check.
 - `herc_code.py` — PS-EXE loader that takes the base from the header, plus immediate/word/byte search and a `lui`-aware cross-referencer.
 - `herc_level.py` — the container parser, written against both engines' own header parsers rather than against the bytes.
 - `herc_art.py` — atlas, CLUT bank and cell catalogue to PNG.
 - `herc_mesh.py` — geometry batches: vertex words, quad index words, and the cell each quad wears.
+- `herc_map.py` — the tile grid, and a whole level assembled from it.
 
 Roughly: the disc layer and the pixel-format leaves ported cleanly, the disassembler ported as a library only, and everything that touches how *this game* arranges its data had to be new — which is what you would hope, and is the argument for extracting a small shared core rather than a framework.
 
@@ -73,3 +74,11 @@ Nothing further ported, but two of the judgements above hardened.
 `png.py` remains the cleanest port of the five: three tools now write PNGs through it — cell sheets, video-memory slices and textured geometry — and it has needed nothing.
 
 The candidate shared core, on this evidence, is small: an ISO9660 raw-sector reader, an RGB555 unpacker, a PNG writer, and a MIPS decoder that takes its load address from the caller. Everything above that line was game-specific in both games, including the parts that carried general-sounding names.
+
+## Third pass: the shape of the two games, side by side
+
+With Hercules' levels now assembling, the comparison is worth stating, because it is the whole argument for what a shared library should and should not contain.
+
+Both games are a tile list plus a tilemap. In Metal Slug X a tile-list record names a rectangle of a texture page and a palette, and a tilemap cell names a tile. In Hercules a catalogue record names a rectangle of a texture page and a palette column, and a grid cell names a **mesh** whose quads each name a catalogue record. The layer above the pixels rhymes; the layer below it does not, and no amount of shared plumbing would have bridged that.
+
+The concrete consequence for the port: `png.py` and the RGB555 unpacker served both games unchanged, `disc.py` served both unchanged, `mips.py`'s decoder served both unchanged — and every single structure-aware module had to be written twice. That is the line to extract along.

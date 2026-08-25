@@ -1,6 +1,6 @@
 # Recon spike: Disney's Hercules Action Game (PlayStation, NTSC v1.1)
 
-**Verdict: go.** Everything a map needs is on the disc as data. Nothing in a level container is compressed, nothing is compiled into per-level code, the artwork comes off in its true colours, and the chain from level geometry down to individual texels is decoded and demonstrated end to end. Exactly one link is missing — the transform that places each geometry batch in the world — and that is now a sharply defined question rather than an open-ended one. See [Verdict](#verdict).
+**Verdict: go — and the map already exists.** Every one of the nine ENGINE1 levels now assembles from the disc into a finished picture: `tools/herc_map.py` reads the tile grid, resolves each cell to a small textured mesh, and draws the level end to end in its own colours. Nothing is compressed, nothing is compiled into per-level code, and the chain from a level's tile grid down to individual texels is decoded, implemented and rendered. See [Assembling a level](#assembling-a-level) and [Verdict](#verdict).
 
 Read [CHANGED.md](CHANGED.md) alongside this: it records what each file ported from MetalSlugMap needed, which is the other half of the exercise.
 
@@ -12,6 +12,7 @@ python3 tools/herc_disc.py                 # the disc as a tree
 python3 tools/herc_level.py                # every level container, region by region
 python3 tools/herc_art.py --level 7        # every texture cell of a level, in colour
 python3 tools/herc_mesh.py --level 7       # geometry batches, decoded and drawn textured
+python3 tools/herc_map.py --level 5 --section 0    # a whole level, assembled
 python3 tools/herc_code.py --file ENGINE1. --at 0x80039720 --count 60
 ```
 
@@ -166,29 +167,41 @@ Vertices are then fed to the geometry coprocessor and perspective-transformed (`
 
 `tools/herc_mesh.py` implements all of this and draws batches textured. It parses 3–59 batches per level (the parser needs the vertex/quad split, which the header does not state, so it measures it — the longest prefix that reads as vertices while everything after reads as valid quads) and the output is recognisable textured geometry: Medusa Battle's first batch is a slab of green-grey temple stone, correctly mapped.
 
-### What is still missing, precisely
+## Assembling a level
 
-**The per-batch world transform.** Vertices are local to their batch and each batch's own extent is small, so drawing every batch of a level puts them all on top of each other at the origin. That is the one remaining link, and `herc_mesh.py`'s whole-level output demonstrates it concretely.
+The placement layer is a **tile grid**, and it turned out to be the thing that also explains the streamed tail.
+
+A level is a stack of layers. Each layer is a **column-major grid of 64-unit cells**, and each cell is one 32-bit word:
+
+| bits | meaning |
+| --- | --- |
+| 0 | mirror the piece horizontally |
+| 1–10 | 1-based index into the header's `a1` array; 0 means an empty cell |
+| 11–31 | further attributes, not decoded |
+
+That is the walker at `0x800489ec` reading it: `a2 = (a0 & 2046) >> 1` for the index, `a0 & 1` for the mirror, and `column = (x - origin*64) >> 6` for the 64-unit cell size. The mirror is corroborated twice — the walker computes `63 - x` for a mirrored cell, and the vertex loader has a second path at `0x80046284` computing `64 - x`.
+
+An `a1` entry is a pair of self-relative offsets. Its **low halfword, scaled by four**, reaches a small mesh piece — 100% of them land in the gap between the header arrays and the cell catalogue, in every level. The piece is laid out as a 4-byte header (`s16`, `u8` vertex count, `u8` quad count), then the vertex words, a pad word, then the quads. **Every record's length matches that arithmetic exactly** — 4 verts and 1 quad is 32 bytes, 12 and 3 is 80, 6 and 2 is 48 — which is what confirmed the layout.
+
+**The grids are the streamed tail.** They sit past `resident` in the level file, which is why ENGINE1's level loader never reads them: the engine pulls them in as a separate per-level file slot. The store begins `u16 origin, u16 width[layer]…` padded to `((layers + 2) >> 1) * 2` halfwords, then the grid blocks back to back. The layer count and grid height come from the container's own `ptr0` region, as `(u16 layers, u16 ?, u16 full width, u16 height)`.
+
+The check that settles it: read the entire tail of every ENGINE1 level as grid blocks of the header's shape and **not one cell in any block carries an out-of-range tile index** — 22 blocks in Training Ground, 43 in Forest of Centaurs, 57 in Visit to Thebes, and exactly the header's count in the five short levels (2, 2, 2, 3, 5). The short levels' tails hold exactly one section and nothing else; the long levels hold several, with under a sector of slack.
+
+`tools/herc_map.py` puts it together, and the output is the deliverable: Training Ground comes out as a grove of trees with wooden training rigs, statues and a rock face across 8832×1024; Visit to Thebes as a marble cityscape with crimson roofs, gold-capped columns, staircases and planters; Nessus Battle as a wooded riverbank; Forest of Centaurs' second section as waterfalls over golden rock under a canopy.
 
 ### What that rules out
 
-- **A Metal Slug X tile-list plus tilemap.** The cell catalogue is a genuine tile-list analogue, but nothing indexes it as a grid — quads name vertices, and vertices carry positions. One region does look like a 16-pixel UV grid, but only in some levels: 100% of steps in L0 and L11, 92.9% in L4, and **0.8% in L7, 1.2% in L9**.
 - **An Oddworld fixed-camera screen grid.** No cell-addressed camera structure, and the draw path is a perspective transform, not a screen-aligned blit of pre-rendered backdrops.
+- **The first pass's claim that there is no tilemap.** There is one, and saying otherwise was the biggest wrong call of the spike. What misled me is that the grid indexes *meshes* rather than texture cells, and lives in a part of the file the level loader never touches — so neither the container walk nor the draw path pointed at it. It took the grid walker's own code to find. The Metal Slug comparison still holds in shape, though: a tile list and a tilemap, with a mesh where Metal Slug has a bitmap tile.
 - **Metal Slug X's "there is no table" answer for object placement.** There plainly is one. `ptr0`'s region in Medusa Battle holds 8-byte records reading as `(x, y, flags, kind)` with x spread from 232 to 6016 and y clustered from 676 to 752 — a handful of things standing on a floor, which is what a boss arena should look like.
 - **`ptr2` and `ptr3` being a parallel pair.** They are equal length in Playroom (`0x378` each) and nowhere else — L1 has `0x56c`/`0x280`, L3 `0xdf4`/`0xa44`. A one-level coincidence, not a structure.
 - **`a1` being a pointer array.** Only 45 of 53 of its "targets" land inside the file, against 16 of 16 for `a2` and 3 of 3 for `a3`. `a1` is a table of `(u16, u16)` records; the resemblance was mine, not the format's.
 
-## The streamed tail
+## The streamed tail, resolved
 
-Nine level files carry data past `resident`, the size ENGINE1 loads. The loader reads `((resident >> 11) + 2) << 11` bytes — the resident image rounded up to sectors plus two of slack — and nothing else in ENGINE1 reads the file again. So five levels have nothing unread at all, three have 4–12 sectors covered by that slack, and **four have 86–110 sectors nothing reads: Training Ground, Forest of Centaurs, Visit to Thebes and Battle of Titans, which are the four longest levels.**
+Nine level files carry data past `resident`, the size ENGINE1's level loader reads. That loader takes `((resident >> 11) + 2) << 11` bytes — the resident image rounded up plus two sectors of slack — and never touches the rest.
 
-What it *is* is settled even though what reads it is not. The tail is a dense array of the same packed 24-bit words the quad lists use, with bit 31 as a flag:
-
-| | tail | `r4` geometry region | atlas | random control |
-| --- | --- | --- | --- | --- |
-| words fitting the 24-bit format | **96.6–100%** | 24–52% | 18–59% | 0.6% |
-
-It is unique to its own level (probe samples from Forest of Centaurs' tail appear nowhere else on the disc), and unlike the interleaved geometry region it is *purely* those words. The economical reading is more geometry for the levels long enough to need a second load — but no code path was found that performs one.
+**The rest is the tile grid store**, loaded through a separate per-level file slot. That was worth chasing rather than filing as dead space: an earlier pass had it characterised (96.6–100% of its words fit the packed 24-bit format, against 0.6% for random bytes, and it is unique to its own level) but not identified, and identifying it is what produced the maps.
 
 ## The sprite banks are the only compressed thing on the disc
 
@@ -207,18 +220,19 @@ A nominal 32×32 frame occupies 180 bytes where raw 4-bit would need 512. The ba
 
 ## Verdict
 
-**Go.**
+**Go, and the first deliverable is already made.** All nine ENGINE1 levels render.
 
-In favour, all measured rather than argued: nothing in a level container is compressed; the container is specified field by field against both engines' own parsers, with three sizes exact across all twelve levels and the ENGINE3 files ending precisely where the layout predicts; every level has a name and a known engine; the artwork extracts in convincing colour; and the path from a level's geometry to individual texels is decoded, implemented and demonstrated. There is no community decompilation to lean on, and there does not need to be — the four PS-EXEs carry their own load addresses in their headers, so any routine can be disassembled at the right address for free, which is the ground truth Metal Slug had to recover the hard way.
+Everything is measured rather than argued: nothing in a level container is compressed; the container is specified field by field against both engines' own parsers, with three sizes exact across all twelve levels and the ENGINE3 files ending precisely where the layout predicts; every level has a name and a known engine; the artwork extracts in convincing colour; the tile grid decodes with zero invalid cells anywhere in any level; and the whole path from grid cell to texel is implemented. There is no community decompilation to lean on, and there does not need to be — the four PS-EXEs carry their own load addresses in their headers, so any routine can be disassembled at the right address for free, which is the ground truth Metal Slug had to recover the hard way.
 
-The scope risk is real but smaller than it looked at the end of the first pass. Assembling a level is still rasterising rather than compositing — Hercules draws textured quads through a perspective transform where Metal Slug pastes tiles and Oddworld pastes screens. But **the depth worry is largely relieved**: a vertex's z is a signed byte, so no batch is more than 256 units deep, in levels that run to tens of thousands of units wide. Measured z extents run `-128..112` across the nine ENGINE1 levels. Per-batch geometry is a shallow slab; whether *batches* sit at varying depth depends on the transform, which is exactly what is still unknown.
+The depth worry from the first pass is gone. A vertex's three components are signed bytes, so a piece spans at most 256 units and sits inside a 64-unit grid cell; the levels are flat tile grids after all, and an orthographic projection is not an approximation but what the data describes. Measured z extents run `-128..112`.
 
-So the follow-up is now one question rather than two: **find the per-batch world transform.** `herc_mesh.py` already decodes and draws the geometry; it needs only where to put each batch. The likely carriers are the object records in the `ptr0` region (which hold plausible world x and y), the batch's own 8-byte header (whose first u16 ascends by 62 between consecutive batches in Medusa Battle), or the objects that reach geometry through the packed descriptors at `0x800458f0`. That is a bounded piece of work against a tool that already renders the result, and it is the last thing standing between this and a map.
+What a viewer needs beyond this is ordinary work rather than reverse engineering: composing a level's sections into one image, rendering at a sensible scale, and cutting tiles for the web. `herc_map.py` is a straightforward pure-Python rasteriser and is slow — a minute or so for a large level — which is a performance problem, not a knowledge one.
 
 ## Loose ends that remain
 
-- **The per-batch world transform**, as above — the one that matters.
-- **What reads the streamed tail.** Its content is characterised; its consumer is not.
+- **How sections tile horizontally.** Every grid block decodes cleanly, and a section composites correctly, but which world x a section starts at is not established — the container's `ptr0` header carries a full width (500 for Training Ground against a 138-cell block) that does not divide evenly, so the relationship is not simply `section * block width`.
+- **The per-cell attribute bits** (11 and up) — almost certainly collision and layer ordering, since a level's grids hold far more non-empty cells than drawable ones.
+- **The `a1` entry's high halfword**, which the grid walker dereferences separately from the low one.
 - **The `/SD*` compression scheme**, and therefore the character and enemy sprites.
-- **ENGINE3's geometry layout.** Its container and artwork regions are confirmed and its pointer run decodes, but the 6 KB chunks those pointers name are not parsed, so the three 3D levels have art but no geometry.
-- **The five header arrays' meaning.** `a2` is geometry and `a3` points at small `(count, w, h)` records; `a1`'s `(u16, u16)` records and the `ptr0`–`ptr4` regions beyond `ptr0`'s object list are not identified.
+- **ENGINE3's geometry layout.** Its container and artwork regions are confirmed and its pointer run decodes into fixed ~6 KB chunks, but those chunks are not parsed, so the three 3D levels have art but no geometry.
+- **The `a2` geometry batches**, decoded by `herc_mesh.py` but not placed. They are a separate system from the grid pieces — bigger meshes, reached through object descriptors — and are presumably the animated and interactive scenery rather than the static backdrop.
