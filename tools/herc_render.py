@@ -95,6 +95,23 @@ def blit(dst, dw, dh, src, sw, sh, dx, dy, step=1):
                 dst[d:d + 4] = src[o:o + 4]
 
 
+def crop(world, cx, cy, w, h, painter=None):
+    """Render a w x h window of the level centred on (cx, cy)."""
+    p = painter or Painter(world.lv)
+    x0, y0 = cx - w // 2, cy - h // 2
+    buf = bytearray(w * h * 4)
+    for layer, col, row, cell in world.cells():
+        got = p.piece((cell >> 1) & 0x3FF, cell & 1)
+        if not got:
+            continue
+        px, py, pw, ph, src = got
+        wx, wy = col * TILE + px, row * TILE + py
+        if wx + pw <= x0 or wx >= x0 + w or wy + ph <= y0 or wy >= y0 + h:
+            continue
+        blit(buf, w, h, src, pw, ph, wx - x0, wy - y0)
+    return bytes(buf)
+
+
 def strips(world, step=1):
     """Yield (index, width, height, rgba) for each vertical slice of the level."""
     lv = world.lv

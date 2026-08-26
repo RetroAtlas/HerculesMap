@@ -19,7 +19,14 @@ The reverse engineering that got here is written up in [SPIKE.md](SPIKE.md), and
 
 The game numbers its objects and **names none of them**. A kind's meaning is decided by the level's own code overlay (`/OV/OV<n>.`), not by any table in the engine, so recovering names means disassembling twelve overlays — not done.
 
-So kinds ship as the game's own numbers, and [`public/annotations.json`](public/annotations.json) is where identified names go, per level or globally. The viewer falls back to `Kind 54` for anything unnamed and says so in the detail panel. This mirrors OddworldMap, which curates its place names the same way.
+So kinds ship as the game's own numbers, and [`public/annotations.json`](public/annotations.json) is where identified names go, per level or globally. The viewer falls back to `Kind 12` for anything unnamed and says so in the detail panel. This mirrors OddworldMap, which curates its place names the same way.
+
+**Naming them is a job you can do by eye.** What an object sits on is the evidence, so:
+
+- the map's detail panel crops the artwork around whatever you select, live;
+- `python3 tools/herc_kinds.py` writes one image per kind to `out/kinds/L<n>/`, a row of crops around the first few of them, with the kind number and instance count in the filename.
+
+Training Ground's kind 54 is 154 wooden posts and names itself in one glance; its kind 12 floats in empty air above the ground and does not. Both outcomes are normal — name what the artwork settles and leave the rest numbered.
 
 ## Rebuilding from the disc
 
@@ -54,6 +61,7 @@ Dependency-free Python 3, standard library only.
 | `herc_world.py` | a whole level: sections, size, objects |
 | `herc_render.py` | the rasteriser the build uses |
 | `herc_build.py` | image strips + `map_data_herc.json` |
+| `herc_kinds.py` | per-kind contact sheets, for naming objects |
 | `serve.py` | local static server, caching off |
 
 ## The viewer

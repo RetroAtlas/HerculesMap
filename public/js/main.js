@@ -2,7 +2,6 @@ import { $, on, emit } from "./dom.js";
 import { state } from "./state.js";
 import { loadJson, setAnnotations } from "./data.js";
 import { draw, resize } from "./render.js";
-import { setTileListener } from "./tiles.js";
 import { buildLevels, restore } from "./sidebar.js";
 import { applyHash, selectLevel } from "./navigate.js";
 import "./interaction.js";
@@ -17,7 +16,6 @@ for (const [id, key] of [["showObjects", "objects"], ["showGrid", "grid"], ["sho
 }
 $("menuBtn").setAttribute("aria-expanded", String(document.body.classList.contains("sidebar-open")));
 
-setTileListener(draw);
 addEventListener("resize", resize);
 on("resize-needed", () => requestAnimationFrame(resize));
 

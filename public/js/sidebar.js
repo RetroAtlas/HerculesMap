@@ -2,8 +2,10 @@ import { $, el, emit, on } from "./dom.js";
 import { kindColour, STORE } from "./config.js";
 import { state } from "./state.js";
 import { kindLabel, isNamed } from "./data.js";
-import { draw } from "./render.js";
+import { draw, draw as redrawMap } from "./render.js";
 import { centreOn } from "./interaction.js";
+import { drawThumb, crosshair } from "./thumb.js";
+import { setTileListener } from "./tiles.js";
 
 export function buildLevels() {
   const box = $("levels");
@@ -95,6 +97,11 @@ export function showDetail(o) {
   const body = $("detailBody");
   body.textContent = "";
   body.append(el("h3", null, kindLabel(lvl.id, o.k)));
+  const thumb = el("canvas", "thumb");
+  thumb.width = 266;
+  thumb.height = 110;
+  body.append(thumb);
+  paintThumb(thumb, lvl, o);
   const dl = el("dl");
   const rows = [
     ["Kind", String(o.k) + (isNamed(lvl.id, o.k) ? "" : " (unnamed)")],
@@ -133,6 +140,20 @@ export function showDetail(o) {
   body.append(nav);
   box.hidden = false;
 }
+
+let pending = null;
+function paintThumb(canvas, lvl, o) {
+  pending = () => {
+    drawThumb(canvas, lvl, o.x, o.y, 200);
+    crosshair(canvas, kindColour(o.k));
+  };
+  pending();
+}
+// strips arrive asynchronously, so redraw the crop when one lands
+setTileListener(() => {
+  redrawMap();
+  if (pending) pending();
+});
 
 function save() {
   try {

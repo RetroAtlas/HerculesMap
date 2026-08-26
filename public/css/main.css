@@ -181,6 +181,15 @@ body.sidebar-open #sidebar { transform: none; }
   z-index: 22;
 }
 #detail h3 { margin: 0 0 6px; font-size: 13px; color: var(--gold); }
+#detail .thumb {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  margin-bottom: 8px;
+  image-rendering: pixelated;
+}
 #detail dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; margin: 0; }
 #detail dt { color: var(--dim); }
 #detail dd { margin: 0; }
