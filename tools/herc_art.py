@@ -10,7 +10,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from herc_disc import open_disc
-from herc_level import (Level, ATLAS, ATLAS_ROWS, ATLAS_TEXELS, CLUTS, PAGE_TEXELS, PAGE_X0)
+from herc_level import (Level, ATLAS, ATLAS2, ATLAS_ROWS, ATLAS_TEXELS, CLUTS, PAGE_TEXELS, PAGE_X0)
 from png import write_png
 from vram import rgba
 
@@ -27,13 +27,26 @@ def cluts(lv, shade=0):
     return [struct.unpack_from("<16H", lv.data, base + 32 * i) for i in range(CLUT_COLS)]
 
 
-def texel(atlas, x, y):
-    b = atlas[y * (ATLAS_TEXELS // 2) + (x >> 1)]
+def texel(atlas, x, y, width=ATLAS_TEXELS):
+    b = atlas[y * (width // 2) + (x >> 1)]
     return b & 0xF if not x & 1 else b >> 4
 
 
 def atlas_bytes(lv):
     return lv.data[lv.atlas:lv.atlas + ATLAS["w"] * ATLAS["h"] * 2]
+
+
+def atlas2_bytes(lv):
+    return lv.data[lv.atlas2:lv.atlas2 + ATLAS2["w"] * ATLAS2["h"] * 2]
+
+
+def shade_palette(lv):
+    """The 256-entry palette the engine uploads as one CLUT; 8-bit cells use it."""
+    return struct.unpack_from("<256H", lv.data, lv.shade)
+
+
+def texel8(atlas, x, y, width):
+    return atlas[y * width + x]
 
 
 def catalogue(lv):

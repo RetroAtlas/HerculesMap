@@ -76,13 +76,14 @@ def parse_batch(lv, start, end):
 
 
 def read_cell(lv, i):
+    """One catalogue cell. `corners` are its four UV pairs in quad order."""
     o = lv.cells + CELL * i
     d = lv.data
-    tpage = d[o + 6]
     us = (d[o], d[o + 4], d[o + 8], d[o + 10])
     vs = (d[o + 1], d[o + 5], d[o + 9], d[o + 11])
-    return dict(clut=d[o + 2], tpage=tpage, u=min(us), v=min(vs),
-                w=max(us) - min(us) + 1, h=max(vs) - min(vs) + 1)
+    return dict(clut=d[o + 2], tpage=d[o + 6], u=min(us), v=min(vs),
+                w=max(us) - min(us) + 1, h=max(vs) - min(vs) + 1,
+                corners=tuple(zip(us, vs)))
 
 
 def draw(lv, batches, scale=4, pad=8):

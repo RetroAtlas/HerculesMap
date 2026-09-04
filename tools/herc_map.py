@@ -64,6 +64,13 @@ def a1_entries(lv):
     return out
 
 
+# Bit 7 of a quad's flag byte says its second word is not a catalogue offset.
+# Across all nine levels not one unflagged quad has an invalid offset, and 242
+# flagged ones do -- so the flag is the rule, and rejecting a whole piece over
+# them cost Forest of Centaurs 1,495 cells.
+UNTEXTURED = 0x80
+
+
 def parse_piece(lv, at):
     """A grid mesh: 4-byte header, nverts vertex words, a pad word, nquads quads."""
     nv, nq = lv.data[at + 2], lv.data[at + 3]
@@ -73,14 +80,17 @@ def parse_piece(lv, at):
     if not all(is_vertex(w) for w in vs):
         return None
     qat = at + 4 + 4 * nv + 4
+    if qat + 8 * nq > len(lv.data):
+        return None
     quads = []
     for j in range(nq):
-        o = qat + 8 * j
-        idx, cell, _extra = struct.unpack_from("<IHH", lv.data, o)
-        if cell % CELL:
-            return None
+        idx, cell, _extra = struct.unpack_from("<IHH", lv.data, qat + 8 * j)
         v = [(idx >> (6 * m)) & 63 for m in range(4)]
         if max(v) >= nv:
+            return None
+        if (idx >> 24) & UNTEXTURED:
+            continue
+        if cell % CELL:
             return None
         quads.append((v, cell // CELL))
     return [vertex(w) for w in vs], quads

@@ -17,14 +17,14 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from herc_disc import open_disc
 from herc_level import Level, NAMES, ENGINE
 from herc_world import World
-from herc_render import STRIP, strips
+from herc_render import STRIP, Z_SHEAR, strips
 from png import write_png
 
 OVERVIEW_STEP = 8
 OUT = "public"
 
 
-def build_level(disc, i, out, quiet=False):
+def build_level(disc, i, out, quiet=False, shear=None):
     lv = Level(disc, i)
     if lv.arrays_at is None or not lv.data[lv.resident:]:
         return None
@@ -33,14 +33,14 @@ def build_level(disc, i, out, quiet=False):
     os.makedirs(d, exist_ok=True)
     t0 = time.time()
     n = 0
-    for k, W, H, buf in strips(w):
+    for k, W, H, buf in strips(w, shear=shear):
         write_png(os.path.join(d, f"{k}.png"), W, H, buf)
         n += 1
     # one downscaled image of the whole level, for the zoomed-out view
     oW, oH = w.w // OVERVIEW_STEP, w.h // OVERVIEW_STEP
     ov = bytearray(oW * oH * 4)
     sw = STRIP // OVERVIEW_STEP
-    for k, W, H, buf in strips(w, step=OVERVIEW_STEP):
+    for k, W, H, buf in strips(w, step=OVERVIEW_STEP, shear=shear):
         x0 = k * sw
         for y in range(min(H, oH)):
             row, drow = y * W * 4, y * oW * 4
@@ -69,12 +69,14 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--level", type=int)
     ap.add_argument("--out", default=OUT)
+    ap.add_argument("--shear", type=float, default=None,
+                    help="how far z displaces a vertex vertically (default %.2f)" % Z_SHEAR)
     a = ap.parse_args()
     disc = open_disc()
     want = [a.level] if a.level is not None else range(12)
     levels, skipped = [], []
     for i in want:
-        got = build_level(disc, i, a.out)
+        got = build_level(disc, i, a.out, shear=a.shear)
         (levels.append(got) if got else skipped.append(i))
     if skipped:
         print("  skipped (ENGINE3, geometry not decoded):",
@@ -90,6 +92,7 @@ def main():
         game="Disney's Hercules Action Game",
         platform="PlayStation (NTSC v1.1)",
         strip=STRIP,
+        shear=a.shear if a.shear is not None else Z_SHEAR,
         levels=levels,
         unplayable=[dict(id=i, name=NAMES[i], engine=ENGINE.get(i, 1)) for i in skipped],
     )

@@ -9,8 +9,8 @@ import struct
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from herc_level import ATLAS_ROWS, ATLAS_TEXELS, PAGE_TEXELS, PAGE_X0
-from herc_art import atlas_bytes, cluts, texel, CLUT_COLS
+from herc_level import ATLAS, ATLAS2, ATLAS_ROWS, ATLAS_TEXELS, PAGE_TEXELS, PAGE_X0
+from herc_art import atlas_bytes, atlas2_bytes, cluts, shade_palette, texel, texel8, CLUT_COLS
 from herc_map import TILE, a1_entries, parse_piece
 from herc_mesh import read_cell
 from vram import rgba
@@ -18,13 +18,31 @@ from vram import rgba
 STRIP = 1024
 
 
+# The game draws through the geometry coprocessor with a projection distance of
+# 1000, and the player moves in and out of the scene along z, so a floor is a
+# surface rather than an edge. A flat x/y projection collapses every one of
+# them -- five floor pieces alone accounted for 2,720 dropped cells in Training
+# Ground. Mapping z to a vertical shear keeps the level readable as one image
+# while giving those surfaces their depth back.
+Z_SHEAR = 0.30
+
+
 class Painter:
-    def __init__(self, lv):
+    def __init__(self, lv, shear=Z_SHEAR):
         self.lv = lv
+        self.shear = shear
         self.pal = cluts(lv)
         self.atlas = atlas_bytes(lv)
+        self.atlas2 = atlas2_bytes(lv)
+        self.shade = shade_palette(lv)
         self.ents = a1_entries(lv)
         self.cache = {}
+
+    def project(self, v, flip):
+        x, y, z = v
+        if flip:
+            x = TILE - x
+        return x, y - z * self.shear
 
     def piece(self, idx, flip):
         """(x0, y0, w, h, rgba) for one grid piece, drawn in its own box."""
@@ -35,47 +53,90 @@ class Painter:
         parsed = parse_piece(self.lv, self.ents[idx - 1]) if 0 < idx <= len(self.ents) else None
         if parsed:
             verts, quads = parsed
-            box = []
-            for v, ci in quads:
-                qs = [verts[i] for i in v]
-                xs = [TILE - q[0] if flip else q[0] for q in qs]
-                ys = [q[1] for q in qs]
-                box.append((min(xs), min(ys), max(xs), max(ys), ci, qs, xs, ys))
-            box = [b for b in box if b[2] > b[0] and b[3] > b[1]]
-            if box:
-                x0 = min(b[0] for b in box)
-                y0 = min(b[1] for b in box)
-                w = max(b[2] for b in box) - x0
-                h = max(b[3] for b in box) - y0
+            shapes = []
+            for vidx, ci in quads:
+                cd = read_cell(self.lv, ci)
+                if cd["clut"] >= CLUT_COLS:
+                    continue
+                src = self.source(cd["tpage"])
+                if src is None:
+                    continue
+                pts = [self.project(verts[i], flip) for i in vidx]
+                shapes.append((pts, cd, src))
+            if shapes:
+                xs = [p[0] for sh in shapes for p in sh[0]]
+                ys = [p[1] for sh in shapes for p in sh[0]]
+                x0, y0 = int(min(xs)), int(min(ys))
+                w = max(1, int(max(xs)) - x0 + 1)
+                h = max(1, int(max(ys)) - y0 + 1)
                 buf = bytearray(w * h * 4)
-                for bx0, by0, bx1, by1, ci, qs, xs, ys in box:
-                    self._quad(buf, w, h, bx0 - x0, by0 - y0, bx1 - bx0, by1 - by0, ci)
-                got = (x0, y0, w, h, bytes(buf))
+                for pts, cd, src in shapes:
+                    self._quad(buf, w, h, [(p[0] - x0, p[1] - y0) for p in pts], cd, src)
+                if any(buf[3::4]):
+                    got = (x0, y0, w, h, bytes(buf))
         self.cache[key] = got
         return got
 
-    def _quad(self, buf, W, H, ox, oy, sw, sh, ci):
-        cd = read_cell(self.lv, ci)
-        if cd["clut"] >= CLUT_COLS or (cd["tpage"] >> 7) & 3:
+    def source(self, tpage):
+        """Which video-memory slice a texture page names, and where in it.
+
+        A level ships two: the 384-halfword atlas at x=384 covering pages 6-11,
+        and a 256-halfword one at x=768, y=256 covering pages 12-15. Reading
+        only the first threw away every cell of Vortex of Souls but a fifth.
+        """
+        tx = tpage & 0xF
+        ty = ((tpage >> 4) & 1) * 256
+        deep = (tpage >> 7) & 3          # 0 = four bits per texel, 1 = eight
+        if deep > 1:
+            return None
+        per_page = 128 if deep else PAGE_TEXELS
+        if PAGE_X0 <= tx < PAGE_X0 + ATLAS_TEXELS // PAGE_TEXELS:
+            w = ATLAS["w"] * (2 if deep else 4)
+            return (self.atlas, w, ATLAS_ROWS, (tx - PAGE_X0) * per_page, ty, deep)
+        x2 = ATLAS2["vram_x"] // 64
+        if x2 <= tx < x2 + ATLAS2["w"] // 64 and ty == ATLAS2["vram_y"]:
+            w = ATLAS2["w"] * (2 if deep else 4)
+            return (self.atlas2, w, ATLAS2["h"], (tx - x2) * per_page, 0, deep)
+        return None
+
+    def _quad(self, buf, W, H, pts, cd, src):
+        # PS1 quad winding: corners 0,1,2,3 are two triangles sharing 1-2
+        uv = cd["corners"]
+        for a, b, c in ((0, 1, 2), (1, 3, 2)):
+            cl = self.shade if src[5] else self.pal[cd["clut"]]
+            self._tri(buf, W, H, (pts[a], pts[b], pts[c]), (uv[a], uv[b], uv[c]), cl, src)
+
+    def _tri(self, buf, W, H, p, uv, cl, src):
+        atlas, aw, ah, px, py, deep = src
+        sample = texel8 if deep else texel
+        (x0, y0), (x1, y1), (x2, y2) = p
+        det = (y1 - y2) * (x0 - x2) + (x2 - x1) * (y0 - y2)
+        if abs(det) < 1e-9:
             return
-        px = ((cd["tpage"] & 0xF) - PAGE_X0) * PAGE_TEXELS
-        py = ((cd["tpage"] >> 4) & 1) * 256
-        if px < 0 or px >= ATLAS_TEXELS:
-            return
-        cl = self.pal[cd["clut"]]
-        atlas = self.atlas
-        for sy in range(sh):
-            ty = py + cd["v"] + cd["h"] * sy // sh
-            if ty >= ATLAS_ROWS:
-                break
-            row = (oy + sy) * W
-            for sx in range(sw):
-                tx = px + cd["u"] + cd["w"] * sx // sw
-                if tx >= ATLAS_TEXELS:
-                    break
-                col = cl[texel(atlas, tx, ty)]
+        lo_y = max(0, int(min(y0, y1, y2)))
+        hi_y = min(H - 1, int(max(y0, y1, y2)) + 1)
+        lo_x = max(0, int(min(x0, x1, x2)))
+        hi_x = min(W - 1, int(max(x0, x1, x2)) + 1)
+        for yy in range(lo_y, hi_y + 1):
+            fy = yy + 0.5
+            for xx in range(lo_x, hi_x + 1):
+                fx = xx + 0.5
+                l0 = ((y1 - y2) * (fx - x2) + (x2 - x1) * (fy - y2)) / det
+                if l0 < -0.002:
+                    continue
+                l1 = ((y2 - y0) * (fx - x2) + (x0 - x2) * (fy - y2)) / det
+                if l1 < -0.002:
+                    continue
+                l2 = 1.0 - l0 - l1
+                if l2 < -0.002:
+                    continue
+                tx = px + int(l0 * uv[0][0] + l1 * uv[1][0] + l2 * uv[2][0] + 0.5)
+                ty = py + int(l0 * uv[0][1] + l1 * uv[1][1] + l2 * uv[2][1] + 0.5)
+                if not (0 <= tx < aw and 0 <= ty < ah):
+                    continue
+                col = cl[sample(atlas, tx, ty, aw)]
                 if col:
-                    o = (row + ox + sx) * 4
+                    o = (yy * W + xx) * 4
                     buf[o:o + 4] = bytes(rgba(col))
 
 
@@ -112,10 +173,10 @@ def crop(world, cx, cy, w, h, painter=None):
     return bytes(buf)
 
 
-def strips(world, step=1):
+def strips(world, step=1, shear=None):
     """Yield (index, width, height, rgba) for each vertical slice of the level."""
     lv = world.lv
-    p = Painter(lv)
+    p = Painter(lv, shear if shear is not None else Z_SHEAR)
     W, H = world.w // step, world.h // step
     sw = STRIP // step
     n = -(-W // sw)
