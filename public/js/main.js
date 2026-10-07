@@ -15,6 +15,7 @@ for (const [id, key] of [["showObjects", "objects"], ["showGrid", "grid"], ["sho
   $(id).checked = state.show[key];
 }
 $("menuBtn").setAttribute("aria-expanded", String(document.body.classList.contains("sidebar-open")));
+$("contact").href = `mailto:${["hello", "retroatlas.org"].join("@")}`;
 
 addEventListener("resize", resize);
 on("resize-needed", () => requestAnimationFrame(resize));

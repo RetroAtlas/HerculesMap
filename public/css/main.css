@@ -228,8 +228,9 @@ body.sidebar-open #mini { left: calc(var(--side) + 10px); }
 }
 #results:not([hidden]) ~ #hud { display: none; }
 
-#about { color: var(--dim); margin: 0; font-size: 12px; }
-#about a { color: var(--accent); }
+#aboutBox p { color: var(--dim); margin: 0; font-size: 12px; }
+#aboutBox p + p { margin-top: 8px; }
+#aboutBox a { color: var(--accent); }
 
 @media (max-width: 720px) {
   :root { --side: 240px; }
