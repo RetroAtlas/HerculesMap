@@ -10,7 +10,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from herc_disc import open_disc
-from mips import decode, listing
+from mips import listing
 
 HDR = 0x800
 

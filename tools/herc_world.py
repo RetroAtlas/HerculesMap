@@ -12,7 +12,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from herc_disc import open_disc
 from herc_level import Level
-from herc_map import TILE, grids, a1_entries, parse_piece
+from herc_map import TILE, grids
 
 KIND_LAYER_SHIFT = 7          # the object record keeps its layer in bits 7 and up
 

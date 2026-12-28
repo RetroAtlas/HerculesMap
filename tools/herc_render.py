@@ -5,7 +5,6 @@ cells over a few hundred distinct pieces -- so each piece is drawn once into its
 own bounding box and then blitted, mirrored or not, wherever the grid names it.
 """
 import os
-import struct
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

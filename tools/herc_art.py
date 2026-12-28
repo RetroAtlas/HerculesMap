@@ -10,7 +10,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from herc_disc import open_disc
-from herc_level import (Level, ATLAS, ATLAS2, ATLAS_ROWS, ATLAS_TEXELS, CLUTS, PAGE_TEXELS, PAGE_X0)
+from herc_level import (Level, ATLAS, ATLAS2, ATLAS_ROWS, ATLAS_TEXELS, PAGE_TEXELS, PAGE_X0)
 from png import write_png
 from vram import rgba
 
