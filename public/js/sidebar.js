@@ -166,14 +166,18 @@ function save() {
         sidebar: document.body.classList.contains("sidebar-open"),
       }),
     );
-  } catch {}
+  } catch {
+    // storage can be refused, and the choices then last the visit
+  }
 }
 
 export function restore() {
   let s = null;
   try {
     s = JSON.parse(localStorage.getItem(STORE) || "null");
-  } catch {}
+  } catch {
+    // storage can be refused, and the choices then last the visit
+  }
   if (!s) return;
   Object.assign(state.show, s.show || {});
   state.hiddenLayers = new Set(s.hiddenLayers || []);

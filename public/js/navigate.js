@@ -1,4 +1,4 @@
-import { emit, on } from "./dom.js";
+import { on } from "./dom.js";
 import { state } from "./state.js";
 import { draw } from "./render.js";
 import { clampCam } from "./interaction.js";
