@@ -69,17 +69,26 @@ function render(list) {
     if (r.kind === "goto") {
       row.append(el("span", null, `Go to ${r.x}, ${r.y}`), el("small", null, state.lvl.name));
     } else if (r.kind === "level") {
-      row.append(el("span", null, r.lvl.name), el("small", null, `${r.lvl.objects.length} objects`));
+      row.append(
+        el("span", null, r.lvl.name),
+        el("small", null, `${r.lvl.objects.length} objects`),
+      );
     } else if (r.kind === "objects") {
       const sw = el("span", "sw");
       sw.style.background = kindColour(r.k);
-      row.append(sw, el("span", null, kindLabel(r.lvl.id, r.k)),
-        el("small", null, `${r.list.length} here`));
+      row.append(
+        sw,
+        el("span", null, kindLabel(r.lvl.id, r.k)),
+        el("small", null, `${r.list.length} here`),
+      );
     } else {
       const sw = el("span", "sw");
       sw.style.background = kindColour(r.k);
-      row.append(sw, el("span", null, `${kindLabel(r.lvl.id, r.k)}`),
-        el("small", null, `${r.n} in ${r.lvl.name}`));
+      row.append(
+        sw,
+        el("span", null, `${kindLabel(r.lvl.id, r.k)}`),
+        el("small", null, `${r.n} in ${r.lvl.name}`),
+      );
     }
     row.addEventListener("click", () => choose(i));
     box.append(row);

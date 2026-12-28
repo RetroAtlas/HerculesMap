@@ -74,7 +74,9 @@ export function buildKinds() {
     b.addEventListener("click", (e) => {
       if (e.shiftKey) {
         const only = state.hiddenKinds.size !== entries.length - 1 || state.hiddenKinds.has(kind);
-        state.hiddenKinds = new Set(only ? entries.map(([x]) => Number(x)).filter((x) => x !== kind) : []);
+        state.hiddenKinds = new Set(
+          only ? entries.map(([x]) => Number(x)).filter((x) => x !== kind) : [],
+        );
       } else {
         state.hiddenKinds.has(kind) ? state.hiddenKinds.delete(kind) : state.hiddenKinds.add(kind);
       }
@@ -114,9 +116,7 @@ export function showDetail(o) {
   body.append(dl);
   // Stepping the instances of a kind is what makes one findable: a level
   // places a hundred of some of them and nothing else distinguishes one.
-  const same = lvl.objects
-    .filter((x) => x.k === o.k)
-    .sort((a, b) => a.x - b.x || a.y - b.y);
+  const same = lvl.objects.filter((x) => x.k === o.k).sort((a, b) => a.x - b.x || a.y - b.y);
   const at = same.indexOf(o);
   const nav = el("div", "nav");
   const step = (d) => {
@@ -164,7 +164,7 @@ function save() {
         hiddenLayers: [...state.hiddenLayers],
         hiddenKinds: [...state.hiddenKinds],
         sidebar: document.body.classList.contains("sidebar-open"),
-      })
+      }),
     );
   } catch {}
 }
@@ -181,7 +181,11 @@ export function restore() {
   if (s.sidebar === false) document.body.classList.remove("sidebar-open");
 }
 
-for (const [id, key] of [["showObjects", "objects"], ["showGrid", "grid"], ["showLabels", "labels"]]) {
+for (const [id, key] of [
+  ["showObjects", "objects"],
+  ["showGrid", "grid"],
+  ["showLabels", "labels"],
+]) {
   $(id).addEventListener("change", (e) => {
     state.show[key] = e.target.checked;
     save();

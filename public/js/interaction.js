@@ -22,7 +22,8 @@ export function clampCam() {
 }
 
 export function zoomAt(px, py, factor) {
-  const bx = wx(px), by = wy(py);
+  const bx = wx(px),
+    by = wy(py);
   state.cam.z *= factor;
   clampCam();
   state.cam.x = bx - (px - state.view.w / 2) / state.cam.z;
@@ -48,9 +49,11 @@ function local(e) {
 
 export function pick(px, py) {
   const r = Math.max(9, 12 * Math.min(1, state.cam.z));
-  let best = null, bestD = r * r;
+  let best = null,
+    bestD = r * r;
   for (const o of visibleObjects()) {
-    const dx = sx(o.x) - px, dy = sy(o.y) - py;
+    const dx = sx(o.x) - px,
+      dy = sy(o.y) - py;
     const d = dx * dx + dy * dy;
     if (d < bestD) {
       bestD = d;
@@ -105,7 +108,8 @@ canvas.addEventListener("pointermove", (e) => {
     draw();
     return;
   }
-  const dx = px - p.px, dy = py - p.py;
+  const dx = px - p.px,
+    dy = py - p.py;
   moved += Math.abs(dx) + Math.abs(dy);
   state.cam.x -= dx / state.cam.z;
   state.cam.y -= dy / state.cam.z;
@@ -124,7 +128,7 @@ function release(e) {
   // the other finger is, or the map jumps on the next move.
   if (live.size === 1) {
     const [px, py] = local(e);
-    void px, py;
+    (void px, py);
   }
   if (live.size === 0) {
     canvas.classList.remove("dragging");
@@ -144,7 +148,7 @@ canvas.addEventListener(
     const [px, py] = local(e);
     zoomAt(px, py, Math.pow(0.9989, e.deltaY * (e.deltaMode === 1 ? 16 : 1)));
   },
-  { passive: false }
+  { passive: false },
 );
 
 canvas.addEventListener("dblclick", (e) => {

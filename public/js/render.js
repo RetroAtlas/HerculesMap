@@ -37,7 +37,10 @@ function paint() {
   const lvl = state.lvl;
   if (!lvl) return;
 
-  const x0 = wx(0), x1 = wx(w), y0 = wy(0), y1 = wy(h);
+  const x0 = wx(0),
+    x1 = wx(w),
+    y0 = wy(0),
+    y1 = wy(h);
   ctx.imageSmoothingEnabled = state.cam.z < 1;
 
   const ov = overview(lvl);
@@ -52,8 +55,13 @@ function paint() {
   for (const k of want) {
     const img = strip(lvl, k);
     if (!ready(img)) continue;
-    ctx.drawImage(img, sx(k * STRIP), sy(0), img.naturalWidth * state.cam.z,
-      img.naturalHeight * state.cam.z);
+    ctx.drawImage(
+      img,
+      sx(k * STRIP),
+      sy(0),
+      img.naturalWidth * state.cam.z,
+      img.naturalHeight * state.cam.z,
+    );
   }
 
   if (state.show.grid && state.cam.z > 0.25) grid(x0, x1, y0, y1);
@@ -99,9 +107,11 @@ function objects() {
   const r = Math.max(3.5, Math.min(9, 4 * Math.sqrt(state.cam.z * 4)));
   ctx.save();
   for (const o of visibleObjects()) {
-    const px = sx(o.x), py = sy(o.y);
+    const px = sx(o.x),
+      py = sy(o.y);
     if (px < -20 || py < -20 || px > state.view.w + 20 || py > state.view.h + 20) continue;
-    const sel = state.selected === o, hov = state.hover === o;
+    const sel = state.selected === o,
+      hov = state.hover === o;
     ctx.beginPath();
     ctx.moveTo(px, py - r);
     ctx.lineTo(px + r, py);
@@ -142,7 +152,8 @@ function drawMini(lvl) {
   if (ready(ov)) mctx.drawImage(ov, 0, 0, w, h);
   mctx.strokeStyle = "#e8c46a";
   mctx.lineWidth = 1;
-  const vw = (state.view.w / state.cam.z) * s, vh = (state.view.h / state.cam.z) * s;
+  const vw = (state.view.w / state.cam.z) * s,
+    vh = (state.view.h / state.cam.z) * s;
   mctx.strokeRect(wx(0) * s + 0.5, wy(0) * s + 0.5, Math.max(2, vw), Math.max(2, vh));
   mini.dataset.scale = s;
 }

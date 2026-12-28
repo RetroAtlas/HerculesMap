@@ -11,10 +11,17 @@ import "./search.js";
 // it, so opening it by default would hide what the visitor came for.
 if (innerWidth > 720) document.body.classList.add("sidebar-open");
 restore();
-for (const [id, key] of [["showObjects", "objects"], ["showGrid", "grid"], ["showLabels", "labels"]]) {
+for (const [id, key] of [
+  ["showObjects", "objects"],
+  ["showGrid", "grid"],
+  ["showLabels", "labels"],
+]) {
   $(id).checked = state.show[key];
 }
-$("menuBtn").setAttribute("aria-expanded", String(document.body.classList.contains("sidebar-open")));
+$("menuBtn").setAttribute(
+  "aria-expanded",
+  String(document.body.classList.contains("sidebar-open")),
+);
 $("contact").href = `mailto:${["hello", "retroatlas.org"].join("@")}`;
 
 addEventListener("resize", resize);
@@ -35,5 +42,5 @@ Promise.all([loadJson("map_data_herc.json"), loadJson("annotations.json", {})]).
     buildLevels();
     resize();
     if (!applyHash()) selectLevel(data.levels[0].id);
-  }
+  },
 );

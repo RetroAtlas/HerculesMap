@@ -6,7 +6,8 @@ import { strip, overview, ready } from "./tiles.js";
 // top of is the only evidence a reader has for what it is.
 export function drawThumb(canvas, lvl, x, y, span = 128, zoom = 1) {
   const ctx = canvas.getContext("2d");
-  const w = canvas.width, h = canvas.height;
+  const w = canvas.width,
+    h = canvas.height;
   ctx.fillStyle = "#0b0e13";
   ctx.fillRect(0, 0, w, h);
   const scale = (w / span) * zoom;
@@ -20,8 +21,13 @@ export function drawThumb(canvas, lvl, x, y, span = 128, zoom = 1) {
   for (let k = lo; k <= hi; k++) {
     const img = strip(lvl, k);
     if (!ready(img)) continue;
-    ctx.drawImage(img, (k * STRIP - x0) * scale, -y0 * scale,
-      img.naturalWidth * scale, img.naturalHeight * scale);
+    ctx.drawImage(
+      img,
+      (k * STRIP - x0) * scale,
+      -y0 * scale,
+      img.naturalWidth * scale,
+      img.naturalHeight * scale,
+    );
     drew = true;
   }
   if (!drew && ready(ov)) {
@@ -33,7 +39,8 @@ export function drawThumb(canvas, lvl, x, y, span = 128, zoom = 1) {
 
 export function crosshair(canvas, colour) {
   const ctx = canvas.getContext("2d");
-  const cx = canvas.width / 2, cy = canvas.height / 2;
+  const cx = canvas.width / 2,
+    cy = canvas.height / 2;
   ctx.save();
   ctx.strokeStyle = colour;
   ctx.lineWidth = 1.5;
