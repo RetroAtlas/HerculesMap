@@ -64,6 +64,16 @@ Dependency-free Python 3, standard library only.
 | `herc_kinds.py` | per-kind contact sheets, for naming objects |
 | `serve.py` | local static server, caching off |
 
+## Checks
+
+```bash
+npm ci
+npm run format:check && npm run lint && npm test
+python3 -m compileall -q tools/ && pipx run ruff==0.16.0 check tools/
+```
+
+which is what CI runs on every push, before it deploys `public/`. The site and the tools need none of it to run.
+
 ## The viewer
 
 `public/` is the deploy artifact: dependency-free ES modules, no build step. `js/main.js` boots, `js/state.js` holds shared state and the world-to-screen transforms, and modules talk through the `emit`/`on` pair in `js/dom.js` rather than importing each other both ways.
