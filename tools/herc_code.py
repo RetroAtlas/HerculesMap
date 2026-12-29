@@ -1,7 +1,7 @@
 """Disassemble and search Hercules' executables.
 
-Every code file on this disc is a PS-EXE, so the load address is read out of
-the header rather than recovered from where the code's own jumps land.
+The disc's four executables are PS-EXEs, so the load address is read out of the
+header rather than recovered from where the code's own jumps land.
 """
 import argparse
 import os

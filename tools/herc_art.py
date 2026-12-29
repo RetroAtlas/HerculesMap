@@ -1,8 +1,8 @@
 """Render a level's artwork: the 4-bit atlas, its CLUT bank, and the cell catalogue.
 
-The atlas carries no per-record metadata the way a TIM chain does -- it is a
-raw slice of video memory -- so a cell exists only as an entry in the
-catalogue, which names its rectangle, its palette and its texture page.
+The atlas carries no per-record metadata the way a TIM chain does, being a raw
+slice of video memory, so a cell exists only as an entry in the catalogue, which
+names its rectangle, its palette and its texture page.
 """
 import os
 import struct

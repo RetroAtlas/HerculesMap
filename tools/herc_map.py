@@ -4,7 +4,7 @@ A level is a stack of layers, each a column-major grid of 64-unit cells. A cell
 names an entry in the header's `a1` array, whose low halfword is a self-relative
 offset (scaled by four) to a small mesh; bit 0 of the cell mirrors that mesh.
 The grids live past the resident image, in the part of the file the level loader
-never reads -- the engine pulls them in as a separate per-level slot.
+never reads: the engine pulls them in as a separate per-level slot.
 """
 import os
 import struct
@@ -64,10 +64,8 @@ def a1_entries(lv):
     return out
 
 
-# Bit 7 of a quad's flag byte says its second word is not a catalogue offset.
-# Across all nine levels not one unflagged quad has an invalid offset, and 242
-# flagged ones do -- so the flag is the rule, and rejecting a whole piece over
-# them cost Forest of Centaurs 1,495 cells.
+# Bit 7 of a quad's flag byte marks one flat colour: its second word is an index
+# into the palette row rather than a catalogue offset.
 UNTEXTURED = 0x80
 
 

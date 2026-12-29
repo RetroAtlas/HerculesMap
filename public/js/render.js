@@ -47,8 +47,8 @@ function paint() {
   const detail = state.cam.z > 1 / lvl.ov;
   const want = detail ? stripsFor(lvl, x0, x1) : [];
   // The downscaled level stands in below 1:8, and above it only while a strip
-  // in view is still decoding -- panning then shows something blurry rather
-  // than a hole, and nothing blurry survives once the strips arrive.
+  // in view is still decoding: panning then shows something blurry rather than
+  // a hole, and nothing blurry survives once the strips arrive.
   if (ready(ov) && (!detail || want.some((k) => !ready(strip(lvl, k))))) {
     ctx.drawImage(ov, sx(0), sy(0), lvl.w * state.cam.z, lvl.h * state.cam.z);
   }

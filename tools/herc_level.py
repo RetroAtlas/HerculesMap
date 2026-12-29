@@ -1,11 +1,11 @@
 """Parse a Hercules level container.
 
 The grammar is ENGINE1's own, read out of its header parser at 0x80048250 and
-its video-memory upload at 0x80039720 rather than guessed from the bytes.
+its video-memory upload at 0x80039720.
 
 A pointer field holds a **self-relative** offset: the region it names starts at
 the field's own address plus the value, low two bits cleared. That is why the
-raw values fall into chains four apart -- consecutive fields naming adjacent
+raw values fall into chains four apart: consecutive fields naming adjacent
 regions differ by the field stride, not by anything in the data.
 """
 import os
@@ -54,7 +54,7 @@ class Level:
         if self.version == "i1.a":
             # ENGINE3 (0x800456c0): +0x0a counts the pointer run, whose entries
             # align to a halfword rather than a word, and the remaining header
-            # u16s are per-level scalars it stores as bytes -- not array lengths.
+            # u16s are per-level scalars it stores as bytes, not array lengths.
             self.arrays_at = None
             self.n1 = self.n2 = self.n3 = self.n4 = self.n5 = 0
             self.nptr = struct.unpack_from("<H", self.data, 0x0a)[0]

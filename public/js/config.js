@@ -5,7 +5,7 @@ export const MAX_Z = 4;
 
 // Object kinds are numbered by the game and it names none of them, so a kind's
 // colour is derived from its number: stable across levels and sessions without
-// a table to maintain. annotations.json supplies names where they are known.
+// a table to maintain.
 export function kindColour(k) {
   const h = (k * 47) % 360;
   const s = 55 + ((k * 29) % 25);

@@ -3,7 +3,7 @@
 A batch is a header, an array of vertex words (three signed bytes each), and an
 array of eight-byte quads: four six-bit vertex indices packed into one word,
 plus a byte offset into the cell catalogue naming the texture the quad wears.
-The split between the two arrays is not in the header, so it is measured -- the
+The split between the two arrays is not in the header, so it is measured: the
 longest prefix that reads as vertices while everything after it reads as quads.
 """
 import os

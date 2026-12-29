@@ -31,7 +31,7 @@ export function selectLevel(id, keepView) {
   return true;
 }
 
-// #L1/12000/640/1.0  — level, centre, zoom
+// #L1/12000/640/1.0: level, centre, zoom
 export function writeHash() {
   if (!state.lvl) return;
   const h = `#${state.lvl.short}/${Math.round(state.cam.x)}/${Math.round(state.cam.y)}/${state.cam.z.toFixed(3)}`;

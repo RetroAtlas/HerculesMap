@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
 """Contact sheets for naming object kinds.
 
-The game numbers its objects and names none of them, so the only evidence for
-what a kind is is what it sits on. This writes one image per kind -- a row of
-crops of the level around the first few of them -- with the kind number in the
-filename, so a folder of these is a naming worksheet.
+The game numbers its objects and names none of them, so a kind is told by what
+it sits on. This writes one image per kind: a row of crops of the level around
+the first few of them, with the kind number in the filename.
 
     python3 tools/herc_kinds.py --level 1
 """

@@ -1,8 +1,8 @@
 """Rasterise a level.
 
-Cells repeat far more often than pieces do -- a level holds tens of thousands of
-cells over a few hundred distinct pieces -- so each piece is drawn once into its
-own bounding box and then blitted, mirrored or not, wherever the grid names it.
+Cells repeat far more often than pieces do (a level holds thousands of cells over
+a few hundred distinct pieces), so each piece is drawn once into its own bounding
+box and then blitted, mirrored or not, wherever the grid names it.
 """
 import os
 import sys
@@ -19,9 +19,8 @@ STRIP = 1024
 
 # The game draws through the geometry coprocessor with a projection distance of
 # 1000, and the player moves in and out of the scene along z, so a floor is a
-# surface rather than an edge. A flat x/y projection collapses every one of
-# them -- five floor pieces alone accounted for 2,720 dropped cells in Training
-# Ground. Mapping z to a vertical shear keeps the level readable as one image
+# surface rather than an edge. A flat x/y projection collapses every one of them
+# to a line; mapping z to a vertical shear keeps the level readable as one image
 # while giving those surfaces their depth back.
 Z_SHEAR = 0.30
 
@@ -80,8 +79,9 @@ class Painter:
         """Which video-memory slice a texture page names, and where in it.
 
         A level ships two: the 384-halfword atlas at x=384 covering pages 6-11,
-        and a 256-halfword one at x=768, y=256 covering pages 12-15. Reading
-        only the first threw away every cell of Vortex of Souls but a fifth.
+        and a 256-halfword one at x=768, y=256 covering pages 12-15. A page is
+        read at four or eight bits a texel: four fifths of Vortex of Souls'
+        cells are eight-bit.
         """
         tx = tpage & 0xF
         ty = ((tpage >> 4) & 1) * 256
