@@ -18,7 +18,7 @@ from herc_disc import open_disc
 from herc_level import Level, NAMES, ENGINE
 from herc_world import World
 from herc_render import STRIP, Z_SHEAR, strips
-from png import write_png
+from png import optimise, write_png
 
 OVERVIEW_STEP = 8
 OUT = "public"
@@ -34,7 +34,9 @@ def build_level(disc, i, out, quiet=False, shear=None):
     t0 = time.time()
     n = 0
     for k, W, H, buf in strips(w, shear=shear):
-        write_png(os.path.join(d, f"{k}.png"), W, H, buf)
+        path = os.path.join(d, f"{k}.png")
+        write_png(path, W, H, buf)
+        optimise(path)
         n += 1
     # one downscaled image of the whole level, for the zoomed-out view
     oW, oH = w.w // OVERVIEW_STEP, w.h // OVERVIEW_STEP
@@ -49,7 +51,9 @@ def build_level(disc, i, out, quiet=False, shear=None):
                 if buf[o + 3]:
                     p = drow + (x0 + x) * 4
                     ov[p:p + 4] = buf[o:o + 4]
-    write_png(os.path.join(d, "ov.png"), oW, oH, bytes(ov))
+    path = os.path.join(d, "ov.png")
+    write_png(path, oW, oH, bytes(ov))
+    optimise(path)
     kinds = {}
     for o in w.objects:
         kinds[o["kind"]] = kinds.get(o["kind"], 0) + 1

@@ -1,5 +1,10 @@
-"""Minimal RGBA PNG writer (unfiltered, zlib). No third-party dependencies."""
+"""Minimal RGBA PNG writer (unfiltered, zlib), and `oxipng` over a file where it
+is on PATH; without it the file is still correct, only larger.
+"""
+import shutil
 import struct
+import subprocess
+import sys
 import zlib
 from pathlib import Path
 
@@ -19,3 +24,11 @@ def write_png(path, w, h, rgba, keep_alpha=True):
            + chunk(b"IDAT", zlib.compress(scan, 6))
            + chunk(b"IEND", b""))
     Path(path).write_bytes(png)
+
+
+def optimise(path):
+    if not shutil.which("oxipng"):
+        return
+    done = subprocess.run(["oxipng", "-o", "max", "--strip", "safe", str(path)], stdout=subprocess.DEVNULL)
+    if done.returncode:
+        sys.exit(f"oxipng could not squeeze {path}, which is not to be committed as it is")

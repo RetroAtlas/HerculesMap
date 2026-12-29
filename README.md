@@ -48,7 +48,7 @@ python3 tools/herc_build.py
 
 That writes `public/tiles/herc/L<n>/*.png` and `public/map_data_herc.json`.
 Both are generated **and committed**: regenerate them rather than hand-editing.
-A full rebuild takes under a minute and writes about 12 MB.
+With `oxipng` on PATH to compress the images, a full rebuild takes about a minute and a half and writes about 7 MB.
 
 To serve the viewer locally:
 
@@ -62,7 +62,8 @@ Dependency-free Python 3, standard library only.
 
 | | |
 | --- | --- |
-| `disc.py` `tim.py` `png.py` `vram.py` `mips.py` | [MetalSlugMap](https://github.com/RetroAtlas/MetalSlugMap)'s, unchanged, so their docstrings speak of that game's disc. Of `vram.py` only `rgba()` is used, of `mips.py` only the decoder, through `herc_code.py`, and of `tim.py` nothing but to show that no level holds a TIM image |
+| `disc.py` `tim.py` `vram.py` `mips.py` | [MetalSlugMap](https://github.com/RetroAtlas/MetalSlugMap)'s, unchanged, so their docstrings speak of that game's disc. Of `vram.py` only `rgba()` is used, of `mips.py` only the decoder, through `herc_code.py`, and of `tim.py` nothing but to show that no level holds a TIM image |
+| `png.py` | MetalSlugMap's PNG writer, and `oxipng` for what the build writes |
 | `herc_disc.py` | the disc as a directory tree |
 | `herc_code.py` | disassemble and search the four PS-EXEs |
 | `herc_level.py` | the level container, field by field |
