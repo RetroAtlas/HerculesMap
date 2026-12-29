@@ -92,3 +92,10 @@ The site and the tools need none of it to run.
 
 `public/` is the deploy artifact: dependency-free ES modules, no build step.
 `js/main.js` boots, `js/state.js` holds shared state and the world-to-screen transforms, and modules talk through the `emit`/`on` pair in `js/dom.js` rather than importing each other both ways.
+
+## Licensing
+
+Copyright (C) 2026 mariobob, under GPL-3.0 or any later version (see [LICENSE](LICENSE)).
+The licence covers the code here and nothing else:
+the tooling ships no game code, and the artwork and the levels taken from the disc are © the rights holders in Disney's Hercules Action Game, presented for research and preservation.
+A rights holder who wants something taken down can write to hello@retroatlas.org.
