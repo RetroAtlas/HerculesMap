@@ -30,6 +30,8 @@ a new finding goes to those and not here.
 - The disc is never committed, and `.gitignore` keeps `*.bin` out.
 - Every module and partial under `public/` is held under 800 lines, and every test and tool under 1,000, by `tests/unit/sizes.test.js`;
   a change that would push a file past its cap splits it first, in a commit of its own, a subject to a file.
+- Each Markdown file outside a `backlog/`, whose items are working records, has a row of words in `tests/unit/sizes.test.js`, at the next thousand above its size:
+  a commit that outgrows one cuts first, and raises the row only for what belongs in that doc.
 - The prose of the Markdown files breaks by sentence, never at a width: a line ends with its sentence, and in a sentence of more than 200 characters with each semicolon or colon that ends a clause too.
   `node tools/prose.js` does the breaking, and a unit test fails a file it would change.
   A diff then shows the sentences an edit touched.
