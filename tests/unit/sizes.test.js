@@ -18,7 +18,7 @@ const WORDS = {
   "CHANGED.md": 2000,
   "CLAUDE.md": 1000,
   "README.md": 1000,
-  "SPIKE.md": 5000,
+  "docs/level-format.md": 4000,
 };
 
 test("every module, partial, test and tool is short enough to read whole", () => {

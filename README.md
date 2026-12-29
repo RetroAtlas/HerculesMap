@@ -5,7 +5,7 @@ the artwork, the tile grids that lay it out, and every object the game places.
 
 The other three run on a second engine whose geometry format is not decoded, so they appear in the level list greyed out.
 
-The reverse engineering that got here is written up in [SPIKE.md](SPIKE.md), and what the tooling borrowed from the sibling [MetalSlugMap](https://github.com/RetroAtlas/MetalSlugMap) is logged in [CHANGED.md](CHANGED.md).
+What the disc holds, and what each reading of it rests on, is in [docs/level-format.md](docs/level-format.md), and what the tooling borrowed from the sibling [MetalSlugMap](https://github.com/RetroAtlas/MetalSlugMap) is logged in [CHANGED.md](CHANGED.md).
 
 ## Using the map
 
