@@ -5,7 +5,7 @@ the artwork, the tile grids that lay it out, and every object the game places.
 
 The other three run on a second engine whose geometry format is not decoded, so they appear in the level list greyed out.
 
-What the disc holds, and what each reading of it rests on, is in [docs/level-format.md](docs/level-format.md), and what the tooling borrowed from the sibling [MetalSlugMap](https://github.com/RetroAtlas/MetalSlugMap) is logged in [CHANGED.md](CHANGED.md).
+What the disc holds, and what each reading of it rests on, is in [docs/level-format.md](docs/level-format.md).
 
 ## Using the map
 
@@ -62,7 +62,7 @@ Dependency-free Python 3, standard library only.
 
 | | |
 | --- | --- |
-| `disc.py` `tim.py` `png.py` `vram.py` `mips.py` | ported from MetalSlugMap; see [CHANGED.md](CHANGED.md) |
+| `disc.py` `tim.py` `png.py` `vram.py` `mips.py` | [MetalSlugMap](https://github.com/RetroAtlas/MetalSlugMap)'s, unchanged, so their docstrings speak of that game's disc. Of `vram.py` only `rgba()` is used, of `mips.py` only the decoder, through `herc_code.py`, and of `tim.py` nothing but to show that no level holds a TIM image |
 | `herc_disc.py` | the disc as a directory tree |
 | `herc_code.py` | disassemble and search the four PS-EXEs |
 | `herc_level.py` | the level container, field by field |

@@ -15,7 +15,6 @@ const CAPS = {
 
 // The commit that outgrows a row raises it, so that a doc's growth shows in the diff.
 const WORDS = {
-  "CHANGED.md": 2000,
   "CLAUDE.md": 1000,
   "README.md": 1000,
   "docs/level-format.md": 4000,

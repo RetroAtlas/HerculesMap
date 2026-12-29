@@ -2,8 +2,7 @@
 
 Guidance for AI agents working in this repo.
 Read [README.md](README.md) first: what this is, how to use the map and how to rebuild it.
-What the disc holds, and what each reading rests on, is in [docs/level-format.md](docs/level-format.md), and what each file ported from MetalSlugMap needed is in [CHANGED.md](CHANGED.md);
-a new finding goes to those and not here.
+What the disc holds, and what each reading rests on, is in [docs/level-format.md](docs/level-format.md); a new finding goes there and not here.
 
 ## Before a commit
 
