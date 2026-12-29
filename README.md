@@ -1,10 +1,9 @@
 # Hercules Map
 
-An interactive map of every playable level in **Disney's Hercules Action Game** (PlayStation, NTSC v1.1), read straight off the disc:
+An interactive map of nine of the twelve levels in **Disney's Hercules Action Game** (PlayStation, NTSC v1.1), read straight off the disc:
 the artwork, the tile grids that lay it out, and every object the game places.
 
-Nine of the twelve levels are here.
-The other three run on a second engine whose geometry format is not decoded — they appear in the level list, greyed out.
+The other three run on a second engine whose geometry format is not decoded, so they appear in the level list greyed out.
 
 The reverse engineering that got here is written up in [SPIKE.md](SPIKE.md), and what the tooling borrowed from the sibling [MetalSlugMap](https://github.com/RetroAtlas/MetalSlugMap) is logged in [CHANGED.md](CHANGED.md).
 
@@ -18,26 +17,24 @@ The reverse engineering that got here is written up in [SPIKE.md](SPIKE.md), and
 - **Search** with `/` or the box: an object kind by number or curated name, a level by name, or a bare `x,y` to jump to a coordinate.
   Results include kinds in other levels.
 - **Layers** and **object kinds** toggle in the sidebar; shift-click a kind to isolate it.
-- The URL is a permalink — `#L5/9600/672/0.300` is level, centre, zoom.
+- The URL is a permalink: `#L5/9600/672/0.300` is level, centre, zoom.
 - The minimap (bottom left) jumps the view; the tile grid overlay shows the game's own 64-pixel cells.
 
 ## Object names
 
 The game numbers its objects and **names none of them**.
-A kind's meaning is decided by the level's own code overlay (`/OV/OV<n>.`), not by any table in the engine, so recovering names means disassembling twelve overlays — not done.
+A kind's meaning is decided by the level's own code overlay (`/OV/OV<n>.`), not by any table in the engine, so recovering names means disassembling twelve overlays, which has not been done.
 
-So kinds ship as the game's own numbers, and [`public/annotations.json`](public/annotations.json) is where identified names go, per level or globally.
+Kinds keep the game's own numbers, and [`public/annotations.json`](public/annotations.json) holds the names found so far, for one level or for all of them.
 The viewer falls back to `Kind 12` for anything unnamed.
-This mirrors OddworldMap, which curates its place names the same way.
+OddworldMap curates its place names the same way.
 
-**Naming them is a job you can do by eye.**
-What an object sits on is the evidence, so:
+What an object stands on is the evidence for its name, and two things show it:
 
-- the map's detail panel crops the artwork around whatever you select, live;
+- the map's detail panel crops the artwork around whatever you select;
 - `python3 tools/herc_kinds.py` writes one image per kind to `out/kinds/L<n>/`, a row of crops around the first few of them, with the kind number and instance count in the filename.
 
-Training Ground's kind 54 is 154 wooden posts and names itself in one glance; its kind 12 floats in empty air above the ground and does not.
-Both outcomes are normal — name what the artwork settles and leave the rest numbered.
+A name goes in only where the artwork settles it.
 
 ## Rebuilding from the disc
 
@@ -45,12 +42,13 @@ The disc is never committed.
 Point `$HERCULES_DISC` at a raw 2352-byte-sector `.bin` image:
 
 ```bash
-export HERCULES_DISC="/path/to/Disney's Hercules Action Game (v1.1).bin"
+export HERCULES_DISC=/path/to/hercules.bin
 python3 tools/herc_build.py
 ```
 
-That writes `public/tiles/herc/L<n>/*.png` and `public/map_data_herc.json` — both generated **and committed**, so regenerate them rather than hand-editing.
-A full rebuild takes about 22 seconds and produces ~11 MB.
+That writes `public/tiles/herc/L<n>/*.png` and `public/map_data_herc.json`.
+Both are generated **and committed**: regenerate them rather than hand-editing.
+A full rebuild takes under a minute and writes about 12 MB.
 
 To serve the viewer locally:
 
