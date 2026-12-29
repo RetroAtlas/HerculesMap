@@ -33,6 +33,7 @@ a new finding goes to those and not here.
 - The prose of the Markdown files breaks by sentence, never at a width: a line ends with its sentence, and in a sentence of more than 200 characters with each semicolon or colon that ends a clause too.
   `node tools/prose.js` does the breaking, and a unit test fails a file it would change.
   A diff then shows the sentences an edit touched.
+- A paragraph, list item or table row of the Markdown files makes one point in at most 1,000 characters, whatever lines it runs over, and a unit test fails a longer one.
 - Prettier owns js/css/html formatting (`.prettierrc`: printWidth 100, defaults otherwise), and its version is pinned exactly because its output depends on it:
   bump it deliberately, reformat the tree in a commit of its own and list that commit in `.git-blame-ignore-revs`.
 

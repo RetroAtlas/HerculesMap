@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { broken, faults, files, mended } from "../../tools/prose.js";
+import { broken, faults, files, mended, unbroken } from "../../tools/prose.js";
 
 const root = new URL("../../", import.meta.url);
 
@@ -29,4 +29,16 @@ test("every document's prose breaks by sentence", () => {
     const found = faults(readFileSync(new URL(path, root), "utf8"));
     assert.equal(found.length, 0, `${path}: ${found.join("\n")}\n\`node tools/prose.js\` mends it`);
   }
+});
+
+const LONGEST = 1000;
+
+test("every paragraph and table row of the docs is short enough to make one point", () => {
+  const long = files().flatMap((path) =>
+    unbroken(readFileSync(new URL(path, root), "utf8"))
+      .split("\n")
+      .filter((whole) => whole.length > LONGEST)
+      .map((whole) => `${path}: ${whole.slice(0, 60)} (${whole.length})`),
+  );
+  assert.deepEqual(long, [], "cut each where its sentences or clauses join, a point to each");
 });
