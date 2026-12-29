@@ -25,7 +25,7 @@ export function selectLevel(id, keepView) {
   buildLayers();
   buildKinds();
   document.getElementById("crumb").textContent =
-    `${lvl.name} — ${lvl.w}×${lvl.h} px, ${lvl.objects.length} objects`;
+    `${lvl.name}: ${lvl.w}×${lvl.h} px, ${lvl.objects.length} objects`;
   draw();
   writeHash();
   return true;

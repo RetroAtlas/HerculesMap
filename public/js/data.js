@@ -20,4 +20,3 @@ export function kindName(levelId, kind) {
   return (perLevel && perLevel[kind]) || (names.any && names.any[kind]) || null;
 }
 export const kindLabel = (levelId, kind) => kindName(levelId, kind) || `Kind ${kind}`;
-export const isNamed = (levelId, kind) => !!kindName(levelId, kind);

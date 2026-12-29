@@ -1,5 +1,5 @@
 {
-  "note": "Curated names for object kinds. The game numbers its objects and names none of them, so every entry here is hand-identified from the contact sheets tools/herc_kinds.py writes. Keys are level shorts, or \"any\" for a kind that means the same everywhere; then the kind number. Anything absent shows as \"Kind <n>\" and is marked unnamed in the viewer.",
+  "note": "Names for the object kinds, which the game leaves numbered. Keys are a level's short name, or \"any\" for every level, then the kind number.",
   "kinds": {
     "any": {},
     "L1": {

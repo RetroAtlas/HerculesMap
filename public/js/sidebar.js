@@ -1,7 +1,7 @@
 import { $, el, emit, on } from "./dom.js";
 import { kindColour, STORE } from "./config.js";
 import { state } from "./state.js";
-import { kindLabel, isNamed } from "./data.js";
+import { kindLabel } from "./data.js";
 import { draw, draw as redrawMap } from "./render.js";
 import { centreOn } from "./interaction.js";
 import { drawThumb, crosshair } from "./thumb.js";
@@ -21,7 +21,7 @@ export function buildLevels() {
   for (const u of state.data.unplayable || []) {
     const b = el("button", "lvl off");
     b.disabled = true;
-    b.title = "3D level — its geometry format is not decoded";
+    b.title = "A 3D level, not on this map";
     b.append(el("span", null, u.name), el("small", null, "3D"));
     box.append(b);
   }
@@ -106,7 +106,7 @@ export function showDetail(o) {
   paintThumb(thumb, lvl, o);
   const dl = el("dl");
   const rows = [
-    ["Kind", String(o.k) + (isNamed(lvl.id, o.k) ? "" : " (unnamed)")],
+    ["Kind", String(o.k)],
     ["Position", `${o.x}, ${o.y}`],
     ["Cell", `${Math.floor(o.x / 64)}, ${Math.floor(o.y / 64)}`],
     ["Layer", String(o.l)],

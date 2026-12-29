@@ -30,15 +30,17 @@ on("resize-needed", () => requestAnimationFrame(resize));
 Promise.all([loadJson("map_data_herc.json"), loadJson("annotations.json", {})]).then(
   ([data, ann]) => {
     if (!data) {
-      $("crumb").textContent = "map_data_herc.json failed to load";
+      $("crumb").textContent = "The map did not load. Reload the page to try again.";
       return;
     }
     setAnnotations(ann);
     state.data = data;
+    const mapped = data.levels.length;
+    const unmapped = data.unplayable.length;
     $("about").innerHTML =
-      `${data.levels.length} playable levels from <em>${data.game}</em>, ${data.platform}, ` +
-      `read straight off the disc. Object kinds are the game's own numbers; ` +
-      `names come from <code>annotations.json</code> as they are identified.`;
+      `${mapped} of the ${mapped + unmapped} levels of <em>${data.game}</em>, ${data.platform}, ` +
+      `read straight off the disc. The other ${unmapped} are 3D and not mapped. ` +
+      `The game numbers its kinds of object and names none, so most go by number here.`;
     buildLevels();
     resize();
     if (!applyHash()) selectLevel(data.levels[0].id);

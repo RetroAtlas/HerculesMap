@@ -27,7 +27,7 @@ The game numbers its objects and **names none of them**.
 A kind's meaning is decided by the level's own code overlay (`/OV/OV<n>.`), not by any table in the engine, so recovering names means disassembling twelve overlays — not done.
 
 So kinds ship as the game's own numbers, and [`public/annotations.json`](public/annotations.json) is where identified names go, per level or globally.
-The viewer falls back to `Kind 12` for anything unnamed and says so in the detail panel.
+The viewer falls back to `Kind 12` for anything unnamed.
 This mirrors OddworldMap, which curates its place names the same way.
 
 **Naming them is a job you can do by eye.**
