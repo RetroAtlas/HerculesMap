@@ -152,6 +152,7 @@ if __name__ == "__main__":
               f"{len(b['quads']):3d} quads  z {min(zs):4d}..{max(zs):4d}")
     pick = [bs[a.batch]] if a.batch is not None else bs
     W, H, buf = draw(lv, pick, a.scale)
+    os.makedirs(a.out, exist_ok=True)
     name = f"{a.out}/L{a.level}_mesh" + (f"_b{a.batch}" if a.batch is not None else "") + ".png"
     write_png(name, W, H, buf, keep_alpha=False)
     print(f"  wrote {name} ({W}x{H})")
