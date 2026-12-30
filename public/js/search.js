@@ -48,7 +48,7 @@ function query(q) {
   // objects in other levels, so a search finds things off the current map too
   const others = state.data.levels.filter((L) => L !== lvl);
   out.push(...found("elsewhere", others));
-  return out.slice(0, 60);
+  return out;
 }
 
 function render(list) {
