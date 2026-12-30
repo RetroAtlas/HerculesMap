@@ -193,6 +193,9 @@ All 13,386 textured quads name an offset that is a multiple of 12 and inside the
 The renderer's path at `0x80045c4c` takes the second word's low half as a place on the last row of the texture page at `x=768, y=256`, read at eight bits, and the row holds 0 to 255 in order, so the byte is itself a colour's number in the bank's row.
 None of the 396 holds more than 255.
 
+**Bit 5 marks one that is [see-through](drawing.md#see-through-quads)**, 235 of them, in five levels.
+Bit 6 is set in most quads and not read, and the other five never are.
+
 ### Grid pieces
 
 The low halfword of an `a1` entry, times four, is an offset from the entry to a small mesh, a piece:

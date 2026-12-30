@@ -35,6 +35,14 @@ With it clear the upper twelve bits name a record of the corner lights, and the 
 77 of 128 in five levels, so that their artwork is darker on the screen than in the file.
 The other 2,070 are where a light falls, as the blue-green glow does on the walls of Visit to Thebes.
 
+## See-through quads
+
+The renderer hands bit 5 of a quad's flags on as the console's own bit for see-through (`0x80045c08`), and the texture page of every such quad picks the mode that adds the quad's colour to what is behind it.
+So they are all light:
+the flames and the shaft in Playroom, the spray of the waterfalls in Forest of Centaurs, the moon on the water in Nessus Battle, the rays in Battle of Titans and the curtain before Vortex of Souls.
+
+Only a colour with its top bit set is added, and any other in the same quad is solid.
+
 ## The map's own view
 
 `tools/herc_render.py` keeps that order, the rule about sides and the light, but not the camera.
@@ -45,4 +53,5 @@ A place is then where its numbers say all along the level, and a floor still sho
 
 - The map shows a level as one flat picture, which the game's camera never does.
 - Lit artwork keeps the in-between colours that the console rounds to 32 steps a channel.
+- Light with no artwork behind it is as solid as it is bright, since a picture cannot say "add this".
 - What rises above a level's first row is cut off: up to 292 pixels of treetops in Forest of Centaurs, and less in three other levels.

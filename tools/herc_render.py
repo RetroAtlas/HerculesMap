@@ -36,23 +36,36 @@ NUMBERS_PAGE, NUMBERS_ROW = 0x9C, 255  # where video memory holds 0 to 255 in or
 
 Shape = namedtuple("Shape", "x0 y0 x1 y1 points uvs texels colours lit")
 
+# A pixel is alpha, blue, green and red from the top byte down. One of a palette
+# with colour and no alpha is light, to be added to the pixel behind it.
+OPAQUE = 0xFF000000
+
 
 class Lit(dict):
     """A palette by how brightly it is lit, each time as pixels; 0 is a clear one."""
 
-    def __init__(self, palette, light, ramp):
-        self.palette, self.light, self.ramp = palette, light, ramp
+    def __init__(self, palette, light, ramp, glow):
+        self.palette, self.light, self.ramp, self.glow = palette, light, ramp, glow
 
     def __missing__(self, brightness):
         by = self.light.colour(self.ramp, brightness)
-        self[brightness] = [lit_pixel(c, by) if c else 0 for c in self.palette]
+        self[brightness] = [self.pixel(c, by) if c else 0 for c in self.palette]
         return self[brightness]
 
+    def pixel(self, colour, by):
+        r, g, b = (min(255, c * m // UNCHANGED) for c, m in zip(rgba(colour), by))
+        # only the colours with the top bit set are see-through
+        solid = not (self.glow and colour & 0x8000)
+        return OPAQUE * solid | b << 16 | g << 8 | r
 
-def lit_pixel(colour, by):
-    r, g, b, _ = rgba(colour)
-    lit = [min(255, c * m // UNCHANGED) for c, m in zip((r, g, b), by)]
-    return int.from_bytes(bytes((*lit, 255)), sys.byteorder)
+
+def add(behind, light):
+    """Light over a pixel; where there is none it is as solid as it is bright."""
+    alpha = behind >> 24
+    parts = [min(255, (behind >> k & 255) * alpha // 255 + (light >> k & 255)) for k in (0, 8, 16)]
+    alpha = max(alpha, *parts)
+    r, g, b = (min(255, c * 255 // alpha) for c in parts)
+    return alpha << 24 | b << 16 | g << 8 | r
 
 
 class Painter:
@@ -105,7 +118,8 @@ class Painter:
             page, clut, uvs = c["tpage"], c["clut"], c["corners"]
         xs, ys = zip(*points)
         return Shape(min(xs), min(ys), max(xs), max(ys), points, uvs,
-                     self.texels(page), self.colours(None if page & DEEP else clut, ramp), lit)
+                     self.texels(page),
+                     self.colours(None if page & DEEP else clut, ramp, quad.glow), lit)
 
     def texels(self, page):
         """The 256 by 256 colour numbers of a texture page, a byte to each."""
@@ -119,14 +133,15 @@ class Painter:
             self.pages[page] = got
         return self.pages[page]
 
-    def colours(self, clut, ramp):
+    def colours(self, clut, ramp, glow):
         """A column of the bank under one ramp, or its whole row for None."""
-        if (clut, ramp) not in self.palettes:
+        key = clut, ramp, glow
+        if key not in self.palettes:
             row = bank_row(self.world.lv)
             if clut is not None:
                 row = row[clut * CLUT_COLS:][:CLUT_COLS]
-            self.palettes[clut, ramp] = Lit(row, self.light, ramp)
-        return self.palettes[clut, ramp]
+            self.palettes[key] = Lit(row, self.light, ramp, glow)
+        return self.palettes[key]
 
     def window(self, x0, y0, w, h):
         """The w by h pixels of the map from (x0, y0) on, as RGBA."""
@@ -167,7 +182,7 @@ def triangle(buf, w, h, corners, texels, colours):
             for o in range(y * w + first, y * w + last):
                 colour = colours[lit >> 16][texels[v >> 8 & 0xFF00 | u >> 16]]
                 if colour:
-                    buf[o] = colour
+                    buf[o] = colour if colour >= OPAQUE else add(buf[o], colour)
                 u += du
                 v += dv
                 lit += dl
@@ -176,9 +191,19 @@ def triangle(buf, w, h, corners, texels, colours):
             for o in range(y * w + first, y * w + last):
                 colour = row[texels[v >> 8 & 0xFF00 | u >> 16]]
                 if colour:
-                    buf[o] = colour
+                    buf[o] = colour if colour >= OPAQUE else add(buf[o], colour)
                 u += du
                 v += dv
+
+
+def on_black(rgba):
+    """A picture as it looks with nothing behind it."""
+    out = bytearray(rgba)
+    for o in range(3, len(out), 4):
+        if 0 < out[o] < 255:
+            out[o - 3:o] = bytes(c * out[o] // 255 for c in out[o - 3:o])
+        out[o] = 255
+    return out
 
 
 def main():
@@ -192,8 +217,7 @@ def main():
     lv = Level(open_disc(), a.level)
     os.makedirs(a.out, exist_ok=True)
     name = f"{a.out}/L{a.level}_{x}_{y}.png"
-    write_png(name, w, h, Painter(World(lv)).window(x - w // 2, y - h // 2, w, h),
-              keep_alpha=False)
+    write_png(name, w, h, on_black(Painter(World(lv)).window(x - w // 2, y - h // 2, w, h)))
     print(f"L{a.level} {lv.name}: {w}x{h} around {x},{y} -> {name}")
 
 

@@ -15,7 +15,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from herc_disc import open_disc
 from herc_level import Level
 from herc_world import World
-from herc_render import Painter
+from herc_render import Painter, on_black
 from png import write_png
 
 BOX = 128
@@ -27,7 +27,7 @@ def sheet(painter, objs):
     mid = BOX // 2
     for o in objs[:SAMPLES]:
         x, y = painter.place(o["x"], o["y"], o["z"])
-        tile = bytearray(painter.window(int(x) - mid, int(y) - mid, BOX, BOX))
+        tile = on_black(painter.window(int(x) - mid, int(y) - mid, BOX, BOX))
         for d in range(-5, 6):
             for px, py in ((mid + d, mid), (mid, mid + d)):
                 if abs(d) > 1:
@@ -60,8 +60,7 @@ def main():
             by.setdefault(o["kind"], []).append(o)
         for kind, objs in sorted(by.items()):
             W, H, buf = sheet(painter, sorted(objs, key=lambda o: (o["x"], o["y"])))
-            write_png(os.path.join(d, f"kind_{kind:03d}_x{len(objs)}.png"), W, H, buf,
-                      keep_alpha=False)
+            write_png(os.path.join(d, f"kind_{kind:03d}_x{len(objs)}.png"), W, H, buf)
         print(f"  L{i} {lv.name}: {len(by)} kinds -> {d}/")
 
 

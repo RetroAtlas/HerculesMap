@@ -56,13 +56,15 @@ def a1_entries(lv):
     return out
 
 
-# Bit 7 of a quad's flag byte marks one flat colour: its second word is an index
-# into the palette row rather than a catalogue offset.
+# Two bits of a quad's flag byte: one flat colour, whose second word is an index
+# into the palette row rather than a catalogue offset, and light that is added to
+# what is behind it.
 FLAT = 0x80
+GLOW = 0x20
 
 # `corners` are vertex numbers, one of `cell` and `colour` is None, and `depth`
 # says where in its layer the quad is painted.
-Quad = namedtuple("Quad", "corners cell colour depth")
+Quad = namedtuple("Quad", "corners cell colour depth glow")
 
 
 def parse_piece(lv, at):
@@ -82,10 +84,9 @@ def parse_piece(lv, at):
         v = [(idx >> (6 * m)) & 63 for m in range(4)]
         if max(v) >= nv:
             return None
-        if (idx >> 24) & FLAT:
-            quads.append(Quad(v, None, cell, depth))
-            continue
-        if cell % CELL:
+        flags = idx >> 24
+        if not flags & FLAT and cell % CELL:
             return None
-        quads.append(Quad(v, cell // CELL, None, depth))
+        wears = (None, cell) if flags & FLAT else (cell // CELL, None)
+        quads.append(Quad(v, *wears, depth, bool(flags & GLOW)))
     return [vertex(w) for w in vs], quads
