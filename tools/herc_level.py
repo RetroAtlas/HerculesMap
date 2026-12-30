@@ -38,6 +38,7 @@ FIELDS_3 = dict(atlas=0x18, atlas2=0x1c, clut=0x20, shade=0x24,
 
 class Level:
     def __init__(self, disc, index):
+        self.disc = disc
         self.index = index
         self.name = NAMES[index]
         self.engine = ENGINE.get(index, 1)

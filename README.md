@@ -67,6 +67,7 @@ Dependency-free Python 3, standard library only.
 | `herc_disc.py` | the disc as a directory tree |
 | `herc_code.py` | disassemble and search the four PS-EXEs |
 | `herc_level.py` | the level container, field by field |
+| `herc_engine.py` | what the engine says of a level beyond the level's own file |
 | `herc_art.py` | atlas, CLUT bank and texture-cell catalogue |
 | `herc_mesh.py` | geometry batches |
 | `herc_map.py` | the tile grid and its pieces |

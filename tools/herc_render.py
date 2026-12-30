@@ -17,6 +17,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from herc_disc import open_disc
 from herc_level import Level
 from herc_art import bank_row, video_memory, CLUT_COLS
+from herc_engine import shade_at_player
 from herc_light import UNCHANGED, Light
 from herc_map import TILE, a1_entries, parse_piece
 from herc_mesh import read_cell
@@ -73,6 +74,7 @@ class Painter:
         self.world = world
         self.shear = shear
         self.vram = video_memory(world.lv)
+        self.row = bank_row(world.lv, shade_at_player(world.lv.disc, world.lv.index))
         self.pages = {}
         self.palettes = {}
         self.light = Light(world.lv)
@@ -137,9 +139,7 @@ class Painter:
         """A column of the bank under one ramp, or its whole row for None."""
         key = clut, ramp, glow
         if key not in self.palettes:
-            row = bank_row(self.world.lv)
-            if clut is not None:
-                row = row[clut * CLUT_COLS:][:CLUT_COLS]
+            row = self.row if clut is None else self.row[clut * CLUT_COLS:][:CLUT_COLS]
             self.palettes[key] = Lit(row, self.light, ramp, glow)
         return self.palettes[key]
 

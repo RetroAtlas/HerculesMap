@@ -35,6 +35,15 @@ With it clear the upper twelve bits name a record of the corner lights, and the 
 77 of 128 in five levels, so that their artwork is darker on the screen than in the file.
 The other 2,070 are where a light falls, as the blue-green glow does on the walls of Visit to Thebes.
 
+## Distance
+
+What is further off is drawn from a lower row of the [palette bank](level-format.md#the-palette-bank).
+The row is half the distance less 64, shifted right by a number of the level's own and held between 0 and its last row (`0x80045ac8`).
+Both numbers are in a table at `0x8006a93c`, 28 bytes a level: the last row is 30 and the shift 5, except that Forest of Centaurs shifts by 3 and the two arenas stay on row 0.
+
+In Forest of Centaurs the trees one layer behind the player are already on row 20, and those three behind on the last, where the greens and browns have turned blue-green.
+Visit to Thebes grows paler with distance and Battle of Titans darker, and in Training Ground and Vortex of Souls the rows are all alike.
+
 ## See-through quads
 
 The renderer hands bit 5 of a quad's flags on as the console's own bit for see-through (`0x80045c08`), and the texture page of every such quad picks the mode that adds the quad's colour to what is behind it.
@@ -52,6 +61,7 @@ A place is then where its numbers say all along the level, and a floor still sho
 ### Where the map departs from the game
 
 - The map shows a level as one flat picture, which the game's camera never does.
+- Every piece has the colours a player sees who stands level with it, so nothing fades with distance.
 - Lit artwork keeps the in-between colours that the console rounds to 32 steps a channel.
 - Light with no artwork behind it is as solid as it is bright, since a picture cannot say "add this".
 - What rises above a level's first row is cut off: up to 292 pixels of treetops in Forest of Centaurs, and less in three other levels.
