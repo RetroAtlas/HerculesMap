@@ -100,8 +100,19 @@ The upload routine names the destinations in video memory:
 
 ### Past the pointers
 
-In ENGINE1's files `n + 4` more pointers follow, `n` being the `u16` at `+0x08`, and then five arrays of four-byte elements, `a1` to `a5`, whose lengths are the `u16`s at `+0x0c`, `+0x0e`, `+0x10`, `+0x12` and `+0x0a`.
+In ENGINE1's files `n + 4` more pointers follow, `n` being the `u16` at `+0x08`, which is 1 in all nine, and then five arrays of four-byte elements, `a1` to `a5`, whose lengths are the `u16`s at `+0x0c`, `+0x0e`, `+0x10`, `+0x12` and `+0x0a`.
 Medusa Battle's are 53, 16, 1, 0 and 0.
+
+The first of the pointers names the layer header of the [tile grid](#the-tile-grid).
+The others name what its cells lead to, and the fifth the table of the backdrop's tiles:
+
+| Region | An entry |
+| --- | --- |
+| places | `s32 x, s32 z, u32 angle, u32`, x and z in 1/4096 of a pixel: where a run of columns stands. The last word has the first column in bits 16 to 29 and a bend in the two above, which is 0 but in the two arenas |
+| attributes | `u16 place, u16 light`, for cells to share |
+| corner lights | four bytes, for a cell's [light](drawing.md#light) at bottom right, bottom left, top right and top left |
+
+Outside the arenas a place says only what the grid does: every cell stands at 64 times its column.
 
 ENGINE3's files are laid out otherwise.
 Its parser reads seven `u16`s from `+0x08` on and keeps six of them as bytes: they are the level's own numbers and not the lengths of arrays.
@@ -202,7 +213,12 @@ A level is a stack of layers, each a grid of 64-unit cells stored column by colu
 | --- | --- |
 | 0 | 1 where the piece stands as it is stored, 0 where it is mirrored left to right |
 | 1 to 10 | the piece, counted from 1 in `a1`; 0 is an empty cell |
-| 11 to 31 | not read |
+| 11 to 23 | the attribute, counted from 0 |
+| 24 to 30 | the light on an object that stands in the cell, counted from 1 (`0x80048b44`); 0 for none |
+| 31 | only of use in an empty cell |
+
+**A cell is centred on its row**: 99.9% of the vertices of the pieces lie within 32 above and below 64 times the row, and between 64 times the column and the next.
+In an empty cell bit 0 says that nothing follows below it in its column and bit 31 that nothing follows above, and the walk that draws stops there.
 
 The walk that draws a level is at `0x80045178`, and `0x800458c8` draws one cell: `(cell & 0x7fe) >> 1` is the piece, and bit 0 picks between the two paths of the [vertex loader](#geometry).
 
@@ -290,13 +306,10 @@ They are not meshes either: 0.6 to 7.7% of a bank's words read as vertices, wher
   The table is plain data: Medusa Battle's six run over x from 232 to 6,016 with y between 676 and 752, things standing on one floor.
 - **`a1` as an array of pointers.**
   In Medusa Battle only 45 of its 53 values would land inside the file, against all 16 of `a2`'s.
-- **The third and fourth pointers past the fixed fields as a pair.**
-  What they name is the same size in Playroom, `0x378` each, and nowhere else: `0x56c` and `0x280` in Training Ground, `0xdf4` and `0xa44` in Forest of Centaurs.
 
 ## Not read yet
 
 - What a type is: the code behind each is in the overlays and the engines, and no table found so far names one.
-- Bits 11 and up of a cell.
 - Where a batch of `a2` stands in a level.
 - The 48-byte records in ENGINE3's chunks, and with them the three levels the map leaves out.
 - How the sprite banks are compressed.

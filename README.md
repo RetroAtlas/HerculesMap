@@ -70,6 +70,7 @@ Dependency-free Python 3, standard library only.
 | `herc_art.py` | atlas, CLUT bank and texture-cell catalogue |
 | `herc_mesh.py` | geometry batches |
 | `herc_map.py` | the tile grid and its pieces |
+| `herc_light.py` | the light on a cell |
 | `herc_world.py` | a whole level: sections, size, objects |
 | `herc_render.py` | the rasteriser the build uses, which also draws any window of a level |
 | `herc_build.py` | image strips + `map_data_herc.json` |

@@ -17,6 +17,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from herc_disc import open_disc
 from herc_level import Level
 from herc_art import bank_row, video_memory, CLUT_COLS
+from herc_light import UNCHANGED, Light
 from herc_map import TILE, a1_entries, parse_piece
 from herc_mesh import read_cell
 from herc_world import LAYER_DEPTH, World
@@ -33,7 +34,25 @@ SLOTS = 64
 DEEP = 0x80                            # a texture page read at eight bits a texel
 NUMBERS_PAGE, NUMBERS_ROW = 0x9C, 255  # where video memory holds 0 to 255 in order
 
-Shape = namedtuple("Shape", "x0 y0 x1 y1 points uvs texels colours")
+Shape = namedtuple("Shape", "x0 y0 x1 y1 points uvs texels colours lit")
+
+
+class Lit(dict):
+    """A palette by how brightly it is lit, each time as pixels; 0 is a clear one."""
+
+    def __init__(self, palette, light, ramp):
+        self.palette, self.light, self.ramp = palette, light, ramp
+
+    def __missing__(self, brightness):
+        by = self.light.colour(self.ramp, brightness)
+        self[brightness] = [lit_pixel(c, by) if c else 0 for c in self.palette]
+        return self[brightness]
+
+
+def lit_pixel(colour, by):
+    r, g, b, _ = rgba(colour)
+    lit = [min(255, c * m // UNCHANGED) for c, m in zip((r, g, b), by)]
+    return int.from_bytes(bytes((*lit, 255)), sys.byteorder)
 
 
 class Painter:
@@ -43,6 +62,7 @@ class Painter:
         self.vram = video_memory(world.lv)
         self.pages = {}
         self.palettes = {}
+        self.light = Light(world.lv)
         self.shapes = self._shapes()
 
     def place(self, x, y, z):
@@ -61,8 +81,11 @@ class Painter:
             if not pieces[idx]:
                 continue
             verts, quads = pieces[idx]
-            points = [self.place(col * TILE + (x if straight else TILE - x),
-                                 row * TILE + y, layer * LAYER_DEPTH + z) for x, y, z in verts]
+            if not straight:
+                verts = [(TILE - x, y, z) for x, y, z in verts]
+            points = [self.place(col * TILE + x, row * TILE + y, layer * LAYER_DEPTH + z)
+                      for x, y, z in verts]
+            ramp, lit = self.light.on(cell, verts)
             for q in quads:
                 p = [points[i] for i in q.corners]
                 turn = ((p[1][0] - p[0][0]) * (p[2][1] - p[0][1])
@@ -70,10 +93,11 @@ class Painter:
                 if turn > 0 if straight else turn < 0:
                     continue
                 # in one slot the quad added last goes down first
-                out.append(((-(layer * SLOTS + q.depth), -len(out)), self._shape(p, q)))
+                out.append(((-(layer * SLOTS + q.depth), -len(out)),
+                            self._shape(p, q, ramp, [lit[i] for i in q.corners])))
         return [shape for _, shape in sorted(out, key=lambda s: s[0])]
 
-    def _shape(self, points, quad):
+    def _shape(self, points, quad, ramp, lit):
         if quad.cell is None:
             page, clut, uvs = NUMBERS_PAGE, 0, ((quad.colour, NUMBERS_ROW),) * 4
         else:
@@ -81,7 +105,7 @@ class Painter:
             page, clut, uvs = c["tpage"], c["clut"], c["corners"]
         xs, ys = zip(*points)
         return Shape(min(xs), min(ys), max(xs), max(ys), points, uvs,
-                     self.texels(page), self.colours(None if page & DEEP else clut))
+                     self.texels(page), self.colours(None if page & DEEP else clut, ramp), lit)
 
     def texels(self, page):
         """The 256 by 256 colour numbers of a texture page, a byte to each."""
@@ -95,15 +119,14 @@ class Painter:
             self.pages[page] = got
         return self.pages[page]
 
-    def colours(self, clut):
-        """A column of the bank as pixels, or its whole row for None; 0 is clear."""
-        if clut not in self.palettes:
+    def colours(self, clut, ramp):
+        """A column of the bank under one ramp, or its whole row for None."""
+        if (clut, ramp) not in self.palettes:
             row = bank_row(self.world.lv)
             if clut is not None:
                 row = row[clut * CLUT_COLS:][:CLUT_COLS]
-            self.palettes[clut] = [int.from_bytes(bytes(rgba(c)), sys.byteorder) if c else 0
-                                   for c in row]
-        return self.palettes[clut]
+            self.palettes[clut, ramp] = Lit(row, self.light, ramp)
+        return self.palettes[clut, ramp]
 
     def window(self, x0, y0, w, h):
         """The w by h pixels of the map from (x0, y0) on, as RGBA."""
@@ -111,42 +134,51 @@ class Painter:
         for s in self.shapes:
             if s.x1 <= x0 or s.x0 >= x0 + w or s.y1 <= y0 or s.y0 >= y0 + h:
                 continue
-            p = [(x - x0, y - y0) for x, y in s.points]
-            for a, b, c in ((0, 1, 2), (1, 2, 3)):
-                triangle(buf, w, h, (p[a], p[b], p[c]), (s.uvs[a], s.uvs[b], s.uvs[c]),
-                         s.texels, s.colours)
+            p = [(x - x0, y - y0, u, v, lit)
+                 for (x, y), (u, v), lit in zip(s.points, s.uvs, s.lit)]
+            triangle(buf, w, h, p[:3], s.texels, s.colours)
+            triangle(buf, w, h, p[1:], s.texels, s.colours)
         return buf.tobytes()
 
 
-def triangle(buf, w, h, points, uvs, texels, colours):
+def triangle(buf, w, h, corners, texels, colours):
     """Fill the pixels whose middle is inside, so neighbours neither overlap nor part."""
-    (x0, y0), (x1, y1), (x2, y2) = points
-    (u0, v0), (u1, v1), (u2, v2) = uvs
+    (x0, y0, *start), (x1, y1, *b), (x2, y2, *c) = corners
     det = (x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0)
     if not det:
         return
-    u_right = ((u1 - u0) * (y2 - y0) - (u2 - u0) * (y1 - y0)) / det
-    v_right = ((v1 - v0) * (y2 - y0) - (v2 - v0) * (y1 - y0)) / det
-    u_down = ((u2 - u0) * (x1 - x0) - (u1 - u0) * (x2 - x0)) / det
-    v_down = ((v2 - v0) * (x1 - x0) - (v1 - v0) * (x2 - x0)) / det
-    du, dv = int(u_right * 65536), int(v_right * 65536)
-    edges = [(a, b) if a[1] < b[1] else (b, a) for a, b in zip(points, points[1:] + points[:1])]
+    # u, v and the light, each a plane over the triangle
+    right, down = [], []
+    for p0, p1, p2 in zip(start, b, c):
+        right.append(((p1 - p0) * (y2 - y0) - (p2 - p0) * (y1 - y0)) / det)
+        down.append(((p2 - p0) * (x1 - x0) - (p1 - p0) * (x2 - x0)) / det)
+    du, dv, dl = (int(r * 65536) for r in right)
+    edges = [(p, q) if p[1] < q[1] else (q, p) for p, q in zip(corners, corners[1:] + corners[:1])]
     for y in range(max(0, ceil(min(y0, y1, y2) - 0.5)),
                    min(h, ceil(max(y0, y1, y2) - 0.5))):
         mid = y + 0.5
-        xs = [ax + (mid - ay) * (bx - ax) / (by - ay)
-              for (ax, ay), (bx, by) in edges if ay <= mid < by]
-        left, right = max(0, ceil(min(xs) - 0.5)), min(w, ceil(max(xs) - 0.5))
-        across, down = left + 0.5 - x0, mid - y0
+        xs = [p[0] + (mid - p[1]) * (q[0] - p[0]) / (q[1] - p[1])
+              for p, q in edges if p[1] <= mid < q[1]]
+        first, last = max(0, ceil(min(xs) - 0.5)), min(w, ceil(max(xs) - 0.5))
         # half a texel more, so artwork at its own size keeps every column
-        u = int((u0 + across * u_right + down * u_down + 0.5) * 65536)
-        v = int((v0 + across * v_right + down * v_down + 0.5) * 65536)
-        for o in range(y * w + left, y * w + right):
-            colour = colours[texels[v >> 8 & 0xFF00 | u >> 16]]
-            if colour:
-                buf[o] = colour
-            u += du
-            v += dv
+        u, v, lit = (int((s + (first + 0.5 - x0) * r + (mid - y0) * d + 0.5) * 65536)
+                     for s, r, d in zip(start, right, down))
+        if dl:
+            for o in range(y * w + first, y * w + last):
+                colour = colours[lit >> 16][texels[v >> 8 & 0xFF00 | u >> 16]]
+                if colour:
+                    buf[o] = colour
+                u += du
+                v += dv
+                lit += dl
+        else:
+            row = colours[lit >> 16]
+            for o in range(y * w + first, y * w + last):
+                colour = row[texels[v >> 8 & 0xFF00 | u >> 16]]
+                if colour:
+                    buf[o] = colour
+                u += du
+                v += dv
 
 
 def main():

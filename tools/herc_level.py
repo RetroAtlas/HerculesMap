@@ -65,6 +65,8 @@ class Level:
          self.n3, self.n4) = struct.unpack_from("<6H", self.data, 8)
         self.scalars = ()
         self.ptrs = [self.deref(base + 4 * i) for i in range(self.nptr + 4)]
+        # what the tile grid's cells lead to, and the table of the backdrop's tiles
+        self.places, self.attributes, self.corners, self.backdrop = self.ptrs[self.nptr:]
         self.arrays_at = base + 4 * (self.nptr + 4)
 
     def deref(self, field, align=~3):

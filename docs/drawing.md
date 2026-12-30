@@ -22,13 +22,27 @@ The 1,000 at `0x80068b04` is the library's default and lasts until then.
 The renderer gives every layer 64 slots of its list, puts a quad in one of them by its depth byte, which is 32 to 95, and the list is painted from its far end (`0x80045c1c`).
 Of two quads in one slot the one added last is painted first.
 
+## Light
+
+**A cell is lit through its attribute.**
+The low three bits of the attribute's `u16 light` pick one of eight ramps, a bit each for red, green and blue.
+A ramp has 64 steps, and step `k` multiplies the channels whose bit is set by `4k` and the others by the level's tint, with 128 for the artwork's own colour (`0x80040e28`).
+
+With bit 3 set the cell is at one step throughout, which bits 6 to 11 hold.
+With it clear the upper twelve bits name a record of the corner lights, and the routine at `0x80046b48` spreads the four over the vertices between them.
+
+23,749 of the 25,819 cells in the nine levels are of the first kind, nearly all of them on ramp 0, which is the tint alone:
+77 of 128 in five levels, so that their artwork is darker on the screen than in the file.
+The other 2,070 are where a light falls, as the blue-green glow does on the walls of Visit to Thebes.
+
 ## The map's own view
 
-`tools/herc_render.py` keeps that order and the rule about sides but not the camera.
+`tools/herc_render.py` keeps that order, the rule about sides and the light, but not the camera.
 It looks along parallel lines, from the front and a little above, and moves a point up by a quarter of its depth, 32 pixels for a layer.
 A place is then where its numbers say all along the level, and a floor still shows its surface.
 
 ### Where the map departs from the game
 
 - The map shows a level as one flat picture, which the game's camera never does.
+- Lit artwork keeps the in-between colours that the console rounds to 32 steps a channel.
 - What rises above a level's first row is cut off: up to 292 pixels of treetops in Forest of Centaurs, and less in three other levels.
