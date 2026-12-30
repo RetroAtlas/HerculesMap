@@ -57,6 +57,14 @@ export function applyHash() {
   return true;
 }
 
+// Browsers limit how often a page may change its address, and a drag goes past
+// that, so the address waits for the view to rest.
+const REST = 350;
+let waiting = 0;
+on("view-changed", () => {
+  clearTimeout(waiting);
+  waiting = setTimeout(writeHash, REST);
+});
+
 on("select-level", (id) => selectLevel(id));
-on("view-changed", writeHash);
 addEventListener("hashchange", () => applyHash());
