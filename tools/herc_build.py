@@ -12,14 +12,18 @@ import json
 import os
 import sys
 import time
+from collections import Counter
+from concurrent.futures import ProcessPoolExecutor
+from functools import lru_cache
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from herc_disc import open_disc
 from herc_level import Level, NAMES, ENGINE
 from herc_world import World
-from herc_render import STRIP, Z_SHEAR, Painter, strips
+from herc_render import Z_SHEAR, Painter
 from png import optimise, write_png
 
+STRIP = 1024
 OVERVIEW_STEP = 8
 OUT = "public"
 
@@ -43,39 +47,43 @@ def beside(pictures, w, h, width):
                     for y in range(h))
 
 
-def build_level(disc, i, out, shear=Z_SHEAR):
-    lv = Level(disc, i)
-    if lv.arrays_at is None or not lv.data[lv.resident:]:
-        return None
-    w = World(lv)
-    d = os.path.join(out, "tiles", "herc", f"L{i}")
-    os.makedirs(d, exist_ok=True)
-    t0 = time.time()
+def folder(out, level):
+    return os.path.join(out, "tiles", "herc", f"L{level}")
 
-    def write(name, W, H, rgba):
-        path = os.path.join(d, name)
-        write_png(path, W, H, rgba)
-        optimise(path)
 
-    small = []
-    for k, W, H, rgba in strips(Painter(w, shear)):
-        write(f"{k}.png", W, H, rgba)
-        small.append(shrink(rgba, W, H, OVERVIEW_STEP))
-    n = len(small)
-    # one downscaled image of the whole level, for the zoomed-out view
-    oW, oH = w.w // OVERVIEW_STEP, w.h // OVERVIEW_STEP
-    write("ov.png", oW, oH, beside(small, STRIP // OVERVIEW_STEP, oH, oW))
-    kinds = {}
-    for o in w.objects:
-        kinds[o["kind"]] = kinds.get(o["kind"], 0) + 1
-    print(f"  L{i} {lv.name}: {w.w}x{w.h}, {n} strips, {len(w.objects)} objects, "
-          f"{len(kinds)} kinds, {time.time() - t0:.1f}s")
+def write_image(path, w, h, rgba):
+    write_png(path, w, h, rgba)
+    optimise(path)
+
+
+@lru_cache(maxsize=2)
+def painter(level, shear):
+    return Painter(World(Level(open_disc(), level)), shear)
+
+
+def draw_strip(level, k, out, shear):
+    """Draw and write one strip of a level, and return it shrunk for the overview."""
+    p = painter(level, shear)
+    rgba = p.window(k * STRIP, 0, STRIP, p.world.h)
+    write_image(os.path.join(folder(out, level), f"{k}.png"), STRIP, p.world.h, rgba)
+    return shrink(rgba, STRIP, p.world.h, OVERVIEW_STEP)
+
+
+def finish_level(w, small, out):
+    """Join the shrunk strips for the zoomed-out view, and describe the level."""
+    lv = w.lv
+    ow, oh = w.w // OVERVIEW_STEP, w.h // OVERVIEW_STEP
+    write_image(os.path.join(folder(out, lv.index), "ov.png"), ow, oh,
+                beside(small, STRIP // OVERVIEW_STEP, oh, ow))
+    kinds = Counter(o["kind"] for o in w.objects)
+    print(f"  L{lv.index} {lv.name}: {w.w}x{w.h}, {len(small)} strips, "
+          f"{len(w.objects)} objects, {len(kinds)} kinds")
     return dict(
-        id=i, short=f"L{i}", name=lv.name, engine=lv.engine,
+        id=lv.index, short=f"L{lv.index}", name=lv.name, engine=lv.engine,
         w=w.w, h=w.h, cellsW=w.width_cells, cellsH=w.height_cells,
-        layers=w.layers, sections=w.sections, strips=n, ov=OVERVIEW_STEP,
+        layers=w.layers, sections=w.sections, strips=len(small), ov=OVERVIEW_STEP,
         objects=[dict(x=o["x"], y=o["y"], l=o["layer"], k=o["kind"]) for o in w.objects],
-        kinds={str(k): v for k, v in sorted(kinds.items())},
+        kinds={str(k): n for k, n in sorted(kinds.items())},
     )
 
 
@@ -88,10 +96,19 @@ def main():
     a = ap.parse_args()
     disc = open_disc()
     want = [a.level] if a.level is not None else range(12)
-    levels, skipped = [], []
-    for i in want:
-        got = build_level(disc, i, a.out, shear=a.shear)
-        (levels.append(got) if got else skipped.append(i))
+    started = time.time()
+    jobs, skipped = [], []
+    with ProcessPoolExecutor() as pool:
+        for i in want:
+            lv = Level(disc, i)
+            if lv.arrays_at is None or not lv.data[lv.resident:]:
+                skipped.append(i)
+                continue
+            w = World(lv)
+            os.makedirs(folder(a.out, i), exist_ok=True)
+            jobs.append((w, [pool.submit(draw_strip, i, k, a.out, a.shear)
+                             for k in range(-(-w.w // STRIP))]))
+        levels = [finish_level(w, [s.result() for s in strips], a.out) for w, strips in jobs]
     if skipped:
         print("  skipped (ENGINE3, geometry not decoded):",
               ", ".join(f"L{i} {NAMES[i]}" for i in skipped))
@@ -113,7 +130,8 @@ def main():
     os.makedirs(a.out, exist_ok=True)
     with open(path, "w") as f:
         json.dump(data, f, separators=(",", ":"))
-    print(f"  wrote {path} ({os.path.getsize(path) / 1024:.0f} KB, {len(levels)} levels)")
+    print(f"  wrote {path} ({os.path.getsize(path) / 1024:.0f} KB, {len(levels)} levels) "
+          f"in {time.time() - started:.0f}s")
 
 
 if __name__ == "__main__":

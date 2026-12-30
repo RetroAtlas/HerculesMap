@@ -23,7 +23,6 @@ from herc_world import LAYER_DEPTH, World
 from png import write_png
 from vram import VRAM_W, rgba
 
-STRIP = 1024
 # How far up the picture a point moves for each unit it lies further back.
 Z_SHEAR = 0.25
 
@@ -148,13 +147,6 @@ def triangle(buf, w, h, points, uvs, texels, colours):
                 buf[o] = colour
             u += du
             v += dv
-
-
-def strips(painter):
-    """Yield (index, width, height, rgba) for each vertical slice of the level."""
-    h = painter.world.h
-    for k in range(-(-painter.world.w // STRIP)):
-        yield k, STRIP, h, painter.window(k * STRIP, 0, STRIP, h)
 
 
 def main():

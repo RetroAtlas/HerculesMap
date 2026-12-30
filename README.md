@@ -48,7 +48,7 @@ python3 tools/herc_build.py
 
 That writes `public/tiles/herc/L<n>/*.png` and `public/map_data_herc.json`.
 Both are generated **and committed**: regenerate them rather than hand-editing.
-With `oxipng` on PATH to compress the images, a full rebuild takes about a minute and a half and writes about 7 MB.
+With `oxipng` on PATH to compress the images, a full rebuild takes under half a minute on sixteen cores and writes about 9 MB.
 
 To serve the viewer locally:
 
