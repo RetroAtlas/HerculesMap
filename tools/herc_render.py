@@ -1,17 +1,23 @@
 """Rasterise a level.
 
+    python3 tools/herc_render.py --level 1 --at 1240,740 --size 640x480
+
 Cells repeat far more often than pieces do (a level holds thousands of cells over
 a few hundred distinct pieces), so each piece is drawn once into its own bounding
 box and then blitted, mirrored or not, wherever the grid names it.
 """
+import argparse
 import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from herc_level import ATLAS, ATLAS2, ATLAS_ROWS, ATLAS_TEXELS, PAGE_TEXELS, PAGE_X0
+from herc_disc import open_disc
+from herc_level import Level, ATLAS, ATLAS2, ATLAS_ROWS, ATLAS_TEXELS, PAGE_TEXELS, PAGE_X0
 from herc_art import atlas_bytes, atlas2_bytes, cluts, shade_palette, texel, texel8, CLUT_COLS
 from herc_map import TILE, a1_entries, parse_piece
 from herc_mesh import read_cell
+from herc_world import World
+from png import write_png
 from vram import rgba
 
 STRIP = 1024
@@ -194,3 +200,22 @@ def strips(world, step=1, shear=None):
         for got, dx, dy in placed[k]:
             blit(buf, sw, H, got[4], got[2], got[3], dx, dy, step)
         yield k, sw, H, bytes(buf)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--level", type=int, default=7)
+    ap.add_argument("--at", default="640,640", help="the window's middle, in level pixels")
+    ap.add_argument("--size", default="1024x768")
+    ap.add_argument("--out", default="out")
+    a = ap.parse_args()
+    (x, y), (w, h) = (map(int, v.split(sep)) for v, sep in ((a.at, ","), (a.size, "x")))
+    lv = Level(open_disc(), a.level)
+    os.makedirs(a.out, exist_ok=True)
+    name = f"{a.out}/L{a.level}_{x}_{y}.png"
+    write_png(name, w, h, crop(World(lv), x, y, w, h), keep_alpha=False)
+    print(f"L{a.level} {lv.name}: {w}x{h} around {x},{y} -> {name}")
+
+
+if __name__ == "__main__":
+    main()

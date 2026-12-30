@@ -69,9 +69,9 @@ Dependency-free Python 3, standard library only.
 | `herc_level.py` | the level container, field by field |
 | `herc_art.py` | atlas, CLUT bank and texture-cell catalogue |
 | `herc_mesh.py` | geometry batches |
-| `herc_map.py` | the tile grid, and a level drawn from it |
+| `herc_map.py` | the tile grid and its pieces |
 | `herc_world.py` | a whole level: sections, size, objects |
-| `herc_render.py` | the rasteriser the build uses |
+| `herc_render.py` | the rasteriser the build uses, which also draws any window of a level |
 | `herc_build.py` | image strips + `map_data_herc.json` |
 | `herc_kinds.py` | per-kind contact sheets, for naming objects |
 | `serve.py` | local static server, caching off |
