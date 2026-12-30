@@ -14,7 +14,7 @@ What the disc holds, and what each reading of it rests on, is in [docs/level-for
 - **Objects** are the diamonds, and a hollow one is something the game never shows, such as a marker that only loads artwork.
   Click one for its kind, position, grid cell and layer.
   `Esc` clears.
-- **Search** with `/` or the box: an object kind by number or curated name, a level by name, or a bare `x,y` to jump to a coordinate.
+- **Search** with `/` or the box: an object kind or a level by the words of its name, a kind by its number, or a bare `x,y` to jump to a coordinate.
   Results include kinds in other levels.
 - **Layers**, **object kinds**, the **invisible objects** and the **backdrop** toggle in the sidebar; shift-click a kind to isolate it.
   Kinds with the same name share a row.

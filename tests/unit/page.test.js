@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync, globSync, readFileSync } from "node:fs";
 import { dirname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
-import { groups, setAnnotations } from "../../public/js/data.js";
+import { answers, groups, setAnnotations } from "../../public/js/data.js";
 
 const site = fileURLToPath(new URL("../../public/", import.meta.url));
 const read = (path) => readFileSync(join(site, path), "utf8");
@@ -89,6 +89,22 @@ test("the list has every kind a level places once, and a row for each name", () 
     assert.deepEqual(listed, Object.keys(lvl.kinds).map(Number), lvl.short);
     assert.equal(new Set(rows.map(({ name }) => name)).size, rows.length, lvl.short);
   }
+});
+
+test("a name answers to any part of it, and to the starts of its words in any order", () => {
+  for (const [name, typed] of [
+    ["Mystery Password Vase", "word va"],
+    ["Mystery Password Vase", "vase password"],
+    ["Mystery Password Vase", "vase  mys"],
+    ["Drop-in Dummy", "drop in dummy"],
+  ])
+    assert.ok(answers(name, typed), `${name}: ${typed}`);
+  for (const [name, typed] of [
+    ["Letter H", "letter e"],
+    ["Mystery Password Vase", "vase harpy"],
+    ["Mystery Password Vase", "("],
+  ])
+    assert.ok(!answers(name, typed), `${name}: ${typed}`);
 });
 
 test("every curated kind is one the level places", () => {

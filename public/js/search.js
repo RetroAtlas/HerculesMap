@@ -1,6 +1,6 @@
 import { $, el, emit } from "./dom.js";
 import { state } from "./state.js";
-import { groups } from "./data.js";
+import { answers, groups } from "./data.js";
 import { uncoverMap } from "./sidebar.js";
 import { swatch } from "./swatch.js";
 import { centreOn } from "./interaction.js";
@@ -23,17 +23,21 @@ function query(q) {
   if (!needle) return out;
 
   for (const L of state.data.levels) {
-    if (L.name.toLowerCase().includes(needle) || L.short.toLowerCase() === needle) {
+    if (answers(L.name, needle) || L.short.toLowerCase() === needle) {
       out.push({ kind: "level", lvl: L });
     }
   }
   const asNum = /^\d+$/.test(needle) ? Number(needle) : null;
   const matching = ({ name, kinds }) => {
     if (asNum !== null) return kinds.filter((k) => k === asNum);
-    return name.toLowerCase().includes(needle) ? kinds : [];
+    return answers(name, needle) ? kinds : [];
   };
-  // a name typed in full comes first, and what the game never shows last
-  const rank = ({ group }) => 2 * group.unseen + (group.name.toLowerCase() !== needle);
+  // a name typed in full comes first, then one with the words as typed, and what
+  // the game never shows after the rest
+  const rank = ({ group: { name, unseen } }) => {
+    const n = name.toLowerCase();
+    return 3 * unseen + (n === needle ? 0 : n.includes(needle) ? 1 : 2);
+  };
   const found = (kind, levels) =>
     levels
       .flatMap((L) => groups(L).map((group) => ({ kind, lvl: L, group, kinds: matching(group) })))

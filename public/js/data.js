@@ -48,3 +48,14 @@ function byKind(lvl) {
 
 export const groupOf = (lvl, kind) => byKind(lvl).get(kind);
 export const groups = (lvl) => [...new Set(byKind(lvl).values())];
+
+const wordsOf = (text) => text.match(/[\p{L}\p{N}']+/gu) ?? [];
+
+// Whether a name has what was typed, in lower case: as it stands, or as the
+// starts of its words in any order.
+export function answers(name, typed) {
+  const lower = name.toLowerCase();
+  const words = wordsOf(typed);
+  const starts = (word) => wordsOf(lower).some((own) => own.startsWith(word));
+  return lower.includes(typed) || (words.length > 0 && words.every(starts));
+}
