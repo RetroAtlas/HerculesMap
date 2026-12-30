@@ -19,6 +19,10 @@ NAMES = ["PLAYROOM", "TRAINING GROUND", "TRAINING GAUNTLET", "FOREST OF CENTAURS
          "NESSUS BATTLE", "VISIT TO THEBES", "HYDRA BATTLE", "MEDUSA BATTLE",
          "CYCLOPS CHASE", "BATTLE OF TITANS", "PASSAGEWAYS TORMENT", "VORTEX OF SOULS"]
 ENGINE = {2: 3, 8: 3, 10: 3}
+# What a level's loading screen calls it, which is a picture on the disc and no text.
+TITLES = {1: "Your Basic D.I.D.", 2: "Hero's Gauntlet", 3: "The Centaurs' Forest",
+          5: "The Big Olive", 6: "The Hydra Canyon", 7: "Medusa's Lair", 8: "Cyclops Attacks",
+          9: "Titan Flight", 10: "Passageways of Eternal Torment", 11: "Vortex of Souls"}
 
 ATLAS = dict(vram_x=384, vram_y=0, w=384, h=512)     # halfwords; from the upload RECT
 ATLAS2 = dict(vram_x=768, vram_y=256, w=256, h=224)
@@ -35,6 +39,11 @@ FIELDS_1 = dict(atlas=0x14, atlas2=0x18, clut=0x1c, back_clut=0x20, r4=0x24, cel
 # the first four and the file ending exactly at back_clut+0x200 fixes the rest.
 FIELDS_3 = dict(atlas=0x18, atlas2=0x1c, clut=0x20, back_clut=0x24,
                 r4=0x28, cells=0x2c, extra=0x30, tint=0x34)
+
+
+def title(index):
+    """What the map calls a level: its title, or its name where it has no loading screen."""
+    return TITLES.get(index) or NAMES[index].title()
 
 
 class Level:

@@ -21,7 +21,7 @@ from math import ceil, floor
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from herc_backdrop import palettes, picture, stand
 from herc_disc import open_disc
-from herc_level import Level, NAMES, ENGINE
+from herc_level import Level, NAMES, ENGINE, title
 from herc_world import World
 from herc_render import Painter
 from png import optimise, write_png
@@ -105,7 +105,7 @@ def finish_level(w, top, h, small, out):
     print(f"  L{lv.index} {lv.name}: {w.w}x{h} from row {top}, {len(small)} strips, "
           f"{len(objects)} objects, {len(kinds)} kinds")
     return dict(
-        id=lv.index, short=f"L{lv.index}", name=lv.name, w=w.w, h=h, top=top,
+        id=lv.index, short=f"L{lv.index}", name=title(lv.index), w=w.w, h=h, top=top,
         layers=w.layers, strips=len(small), ov=OVERVIEW_STEP,
         back=draw_backdrop(w, out),
         objects=objects, kinds={str(k): n for k, n in sorted(kinds.items())},
@@ -146,7 +146,7 @@ def main():
         print("  skipped (ENGINE3, geometry not decoded):",
               ", ".join(f"L{i} {NAMES[i]}" for i in skipped))
     path = os.path.join(a.out, "map_data_herc.json")
-    unplayable = [dict(id=i, name=NAMES[i], engine=ENGINE.get(i, 1)) for i in skipped]
+    unplayable = [dict(id=i, name=title(i), engine=ENGINE.get(i, 1)) for i in skipped]
     if a.level is not None and os.path.exists(path):
         with open(path) as f:
             old = json.load(f)

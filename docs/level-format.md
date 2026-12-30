@@ -39,24 +39,28 @@ Nearly three quarters of the disc is movies.
 
 `TITLE.` lists the levels in a table at file offset `0x2e25c`, twelve bytes an entry: pointers to the level's name, a source directory and the engine's name.
 
-| # | Level | Engine | Opens with |
-| --- | --- | --- | --- |
-| 0 | PLAYROOM | ENGINE1 | `i2.5` |
-| 1 | TRAINING GROUND | ENGINE1 | `i2.5` |
-| 2 | TRAINING GAUNTLET | **ENGINE3** | **`i1.a`** |
-| 3 | FOREST OF CENTAURS | ENGINE1 | `i2.5` |
-| 4 | NESSUS BATTLE | ENGINE1 | `i2.4` |
-| 5 | VISIT TO THEBES | ENGINE1 | `i2.5` |
-| 6 | HYDRA BATTLE | ENGINE1 | `i2.5` |
-| 7 | MEDUSA BATTLE | ENGINE1 | `i2.5` |
-| 8 | CYCLOPS CHASE | **ENGINE3** | **`i1.a`** |
-| 9 | BATTLE OF TITANS | ENGINE1 | `i2.5` |
-| 10 | PASSAGEWAYS TORMENT | **ENGINE3** | **`i1.a`** |
-| 11 | VORTEX OF SOULS | ENGINE1 | `i2.5` |
+| # | Level | On its loading screen | Engine | Opens with |
+| --- | --- | --- | --- | --- |
+| 0 | PLAYROOM | | ENGINE1 | `i2.5` |
+| 1 | TRAINING GROUND | Your Basic D.I.D. | ENGINE1 | `i2.5` |
+| 2 | TRAINING GAUNTLET | Hero's Gauntlet | **ENGINE3** | **`i1.a`** |
+| 3 | FOREST OF CENTAURS | The Centaurs' Forest | ENGINE1 | `i2.5` |
+| 4 | NESSUS BATTLE | | ENGINE1 | `i2.4` |
+| 5 | VISIT TO THEBES | The Big Olive | ENGINE1 | `i2.5` |
+| 6 | HYDRA BATTLE | The Hydra Canyon | ENGINE1 | `i2.5` |
+| 7 | MEDUSA BATTLE | Medusa's Lair | ENGINE1 | `i2.5` |
+| 8 | CYCLOPS CHASE | Cyclops Attacks | **ENGINE3** | **`i1.a`** |
+| 9 | BATTLE OF TITANS | Titan Flight | ENGINE1 | `i2.5` |
+| 10 | PASSAGEWAYS TORMENT | Passageways of Eternal Torment | **ENGINE3** | **`i1.a`** |
+| 11 | VORTEX OF SOULS | Vortex of Souls | ENGINE1 | `i2.5` |
 
 The table and the files agree: the three levels it gives to ENGINE3 are the three that open with `i1.a`.
 So does the code.
 `ENGINE1.` holds the string `i2.5` and not `i1.a`, `ENGINE3.` the other way round, and ENGINE1's own table at `0x8006c2b0`, 28 bytes a level, holds the resident size of each of its nine levels and zero for levels 2, 8 and 10.
+
+**A player never sees the names in `TITLE.`.**
+What the game calls a level stands on its loading screen, as a small picture over one of the vases of `/TI/TSE<n>.0`, and no file holds it as text.
+The map shows those titles, and the tools and these docs keep the names in `TITLE.`.
 
 **The game opens ten of the twelve.**
 `TITLE.` counts on from level to level and makes a 4 a 5 (`0x8003fcec`), no password (`0x800654f0`) leads to level 0 or 4, and nothing calls the level select that lists all twelve (`0x800408a4`).
