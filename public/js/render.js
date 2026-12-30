@@ -104,9 +104,10 @@ export function visibleObjects() {
   if (!lvl) return [];
   return lvl.objects.filter(
     (o) =>
-      !state.hiddenLayers.has(o.l) &&
-      !state.hiddenKinds.has(o.k) &&
-      (state.show.unseen || o === state.selected || !groupOf(lvl, o.k).unseen),
+      o === state.selected ||
+      (!state.hiddenLayers.has(o.l) &&
+        !state.hiddenKinds.has(o.k) &&
+        (state.show.unseen || !groupOf(lvl, o.k).unseen)),
   );
 }
 
