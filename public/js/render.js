@@ -82,7 +82,8 @@ function grid(x0, x1, y0, y1) {
     ctx.moveTo(Math.round(sx(x)) + 0.5, 0);
     ctx.lineTo(Math.round(sx(x)) + 0.5, state.view.h);
   }
-  for (let y = Math.floor(y0 / TILE) * TILE; y < y1; y += TILE) {
+  // a row of cells reaches half a cell above and below its own line
+  for (let y = (Math.floor(y0 / TILE) - 0.5) * TILE; y < y1; y += TILE) {
     ctx.moveTo(0, Math.round(sy(y)) + 0.5);
     ctx.lineTo(state.view.w, Math.round(sy(y)) + 0.5);
   }
