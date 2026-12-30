@@ -67,7 +67,7 @@ function paint() {
   }
 
   if (state.show.grid && state.cam.z > 0.25) grid(x0, x1, y0, y1);
-  if (state.show.objects) objects();
+  objects();
   bounds(lvl);
   drawMini(lvl);
   hud();
@@ -105,7 +105,8 @@ export function visibleObjects() {
   return lvl.objects.filter(
     (o) =>
       o === state.selected ||
-      (!state.hiddenLayers.has(o.l) &&
+      (state.show.objects &&
+        !state.hiddenLayers.has(o.l) &&
         !state.hiddenKinds.has(o.k) &&
         (state.show.unseen || !groupOf(lvl, o.k).unseen)),
   );
