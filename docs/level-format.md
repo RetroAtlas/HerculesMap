@@ -33,7 +33,7 @@ python3 tools/herc_code.py --file ENGINE1. --at 0x80039720 --count 60
 | `/MV` `/XA` | 27 movies, 260 MB, and 6 XA streams, 20 MB |
 | root | `SLUS_010.29`, the fourth PS-EXE, `SYSTEM.CNF`, and `HERCULES.`, whose 31,752,000 bytes are exactly 180 seconds of 16-bit stereo at 44.1 kHz |
 
-Nearly three quarters of the disc is movies; without them, the streams and `HERCULES.`, 43 MB is left.
+Nearly three quarters of the disc is movies.
 
 ### Twelve levels, two engines
 
@@ -57,6 +57,9 @@ Nearly three quarters of the disc is movies; without them, the streams and `HERC
 The table and the files agree: the three levels it gives to ENGINE3 are the three that open with `i1.a`.
 So does the code.
 `ENGINE1.` holds the string `i2.5` and not `i1.a`, `ENGINE3.` the other way round, and ENGINE1's own table at `0x8006c2b0`, 28 bytes a level, holds the resident size of each of its nine levels and zero for levels 2, 8 and 10.
+
+**The game opens ten of the twelve.**
+`TITLE.` counts on from level to level and makes a 4 a 5 (`0x8003fcec`), no password (`0x800654f0`) leads to level 0 or 4, and nothing calls the level select that lists all twelve (`0x800408a4`).
 
 ## The level file
 
@@ -283,7 +286,7 @@ u16 z        depth, 128 to a layer
 u16 kind     the game's own number for the object
 ```
 
-The places are the level's and not a section's: Training Ground's objects run to x = 31,681 in a level 32,000 wide, and Forest of Centaurs' to 19,118 in one of 19,840.
+The places are the level's and not a section's: Training Ground's objects run to x = 31,681 in a level 32,000 wide.
 The depth is a multiple of 128 in all but five of the 1,412 objects, and the five are in Forest of Centaurs.
 An object stands in the cell it is nearest to: the look-up of its light (`0x80048b44`) takes layer `(z + 64) >> 7`, row `(y + 32) >> 6` and column `x >> 6`.
 
