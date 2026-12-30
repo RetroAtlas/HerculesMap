@@ -1,10 +1,12 @@
-"""Assemble a level from its tile grid.
+"""A level's tile grid: the sections it is stored in, and the pieces it names.
 
-A level is a stack of layers, each a column-major grid of 64-unit cells. A cell
-names an entry in the header's `a1` array, whose low halfword is a self-relative
-offset (scaled by four) to a small mesh; bit 0 of the cell mirrors that mesh.
-The grids live past the resident image, in the part of the file the level loader
-never reads: the engine pulls them in as a separate per-level slot.
+A level is a stack of layers, each a column-major grid of 64-unit cells. The
+grids lie past the resident image, cut along the level into sections that
+overlap.
+
+A cell names an entry in the header's `a1` array, whose low halfword is a
+self-relative offset (scaled by four) to a small mesh; bit 0 of the cell mirrors
+that mesh.
 """
 import os
 import struct
@@ -14,37 +16,31 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from herc_mesh import is_vertex, vertex, CELL
 
 TILE = 64
+SECTOR = 2048
 
 
-def layers(lv):
-    """(origin, [width per layer], grid base) from the head of the grid store."""
-    t = lv.data[lv.resident:]
-    n = struct.unpack_from("<H", lv.data, lv.ptrs[0])[0]
-    if len(t) < 4 + 2 * n:
-        return None
-    origin = struct.unpack_from("<H", t, 0)[0]
-    widths = list(struct.unpack_from(f"<{n}H", t, 2))
-    return origin, widths, (((n + 2) >> 1) * 2) * 2
+def layer_header(lv):
+    """(layers, sections, width, height, objects, offset back to the objects)"""
+    return struct.unpack_from("<5Hh", lv.data, lv.ptrs[0])
 
 
-def grids(lv):
-    """Every grid block the store holds.
+def columns(lv):
+    """{(layer, column): its cells from the top down} for the whole level.
 
-    The header names how many layers a section has, but the store runs on past
-    that: the long levels carry several sections of the same shape, so the block
-    count is what fits rather than what the header says.
+    Neighbouring sections repeat the columns they share, with the same cells.
     """
-    g = layers(lv)
-    if not g:
-        return []
-    _, widths, base = g
-    w = widths[0]
-    h = struct.unpack_from("<H", lv.data, lv.ptrs[0] + 6)[0]
-    t = lv.data[lv.resident:]
-    out, at = [], base
-    while at + w * h * 4 <= len(t):
-        out.append((w, h, struct.unpack_from(f"<{w * h}I", t, at)))
-        at += w * h * 4
+    n, sections, _, height, _, _ = layer_header(lv)
+    directory = lv.ptrs[0] + 12 + 4 * n
+    out = {}
+    for s in range(sections):
+        sector, _, origin = struct.unpack_from("<3H", lv.data, directory + 12 * s)
+        at = sector * SECTOR
+        widths = struct.unpack_from(f"<{n}H", lv.data, at + 2)
+        at += ((n + 2) >> 1) * 4
+        for layer, width in enumerate(widths):
+            for c in range(origin, origin + width):
+                out[layer, c] = struct.unpack_from(f"<{height}I", lv.data, at)
+                at += 4 * height
     return out
 
 

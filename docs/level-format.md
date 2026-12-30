@@ -214,15 +214,26 @@ A level is a stack of layers, each a grid of 64-unit cells stored column by colu
 That is the walker at `0x800489ec`: `(cell & 2046) >> 1` is the piece, `cell & 1` turns a place `x` in the cell into `63 - x`, and shifts by 6 are the cell's size.
 
 The layer header is at the first pointer past the fixed fields: `u16 layers, u16 sections, u16 width, u16 height, u16 objects, s16 back`, the width and height in cells.
+A `u32` for each layer follows, its depth behind the layer before: 0 for the first and 128 for every other.
 
-**The grids are the part of the file past the resident size**, in sections along the level.
-A section starts on a sector boundary, a multiple of 2,048 bytes, and opens with `u16 origin`, the column of the level it begins at, and a `u16` width for each layer, padded to `((layers + 2) >> 1) * 2` halfwords.
+**The grids are the part of the file past the resident size**, in sections along the level, and the header ends in a directory of them, twelve bytes each:
+
+```
+u16 sector      where the section is in the file, in units of 2,048 bytes
+u16 sectors     its size
+u16 origin      the column of the level it begins at
+u16 width       in columns
+u16, u16        half the columns it shares with the section before, and all of them
+```
+
+A section opens with its origin again and a `u16` width for each layer, padded to `((layers + 2) >> 1) * 2` halfwords.
 Its grids follow, one a layer.
+The engine's own set-up of both is at `0x80048494` and `0x800485b0`.
 
 Four things hold that up in all nine levels:
 
-- The chain of sections, each on the first sector after the one before, ends on the file's last sector, and their number is the one in the layer header:
-  7 in Training Ground, 6 in Forest of Centaurs, 8 in Visit to Thebes, 4 in Battle of Titans and 1 in the rest.
+- Each section begins on the first sector after the one before and the last ends the file.
+  There are 7 in Training Ground, 6 in Forest of Centaurs, 8 in Visit to Thebes, 4 in Battle of Titans and 1 in the rest.
 - The last section's origin and width add up to the level's width.
 - Neighbouring sections share 10 to 32 columns, and the 35,418 cells they repeat are the same in both.
 - No cell names a piece past the end of `a1`.
@@ -295,8 +306,5 @@ They are not meshes either: 0.6 to 7.7% of a bank's words read as vertices, wher
 
 ## Where the map departs from this
 
-- `tools/herc_map.py` reads the first section's header alone and takes the rest of the store as more blocks of the same width.
-  The five levels of one section come out right.
-  The other four are out of place past their first, which covers 28% of Training Ground, 31% of Forest of Centaurs, 12% of Visit to Thebes and 27% of Battle of Titans.
 - `tools/herc_render.py` draws eight-bit cells through `shade` and not the bank's row, so most of Vortex of Souls comes out black and parts of six other levels in the wrong colours.
 - Quads of one flat colour are left out.
