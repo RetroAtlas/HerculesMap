@@ -66,5 +66,15 @@ on("view-changed", () => {
   waiting = setTimeout(writeHash, REST);
 });
 
-on("select-level", (id) => selectLevel(id));
-addEventListener("hashchange", () => applyHash());
+// A level opened is a step in the browser's history, and the entry behind it
+// keeps the last view of the level left.
+on("select-level", (id) => {
+  if (id !== state.lvl.id) {
+    writeHash();
+    history.pushState(null, "", location.hash);
+  }
+  selectLevel(id);
+});
+// Told with the change of the address, where hashchange follows it and leaves a
+// moment for a waiting write to land on the wrong entry.
+addEventListener("popstate", () => applyHash());
