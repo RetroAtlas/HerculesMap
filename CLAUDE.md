@@ -31,6 +31,8 @@ a new finding goes there and not here.
   Without `oxipng` on PATH the build still produces a correct file, only a larger one, so do not commit one built that way.
 - `public/annotations.json` is the opposite: hand-curated, never generated.
   A kind goes in it only once the code or the running game settles what it is, and never by the artwork it stands before.
+  Its name comes from the game's own files if they have one, credits, loading screens and recorded speech included, then from the manual, then from a wiki.
+  Where none of them names it, it gets plain words for what it is or does.
 - Everything game-specific carries its prefix (`herc`) in files, identifiers and paths.
 - Tooling is dependency-free Python 3, standard library only.
 - The disc is never committed, and `.gitignore` keeps `*.bin` out.
