@@ -14,17 +14,20 @@ from herc_level import (Level, ATLAS, ATLAS2, ATLAS_ROWS, ATLAS_TEXELS, PAGE_TEX
 from png import write_png
 from vram import rgba
 
-CLUT_BYTES = 0x3F00
 CLUT_COLS = 16                         # the bank is 256 halfwords wide, so 16 palettes per row
-CLUT_SLOTS = CLUT_BYTES // 32          # 504 of the 512 slots the upload RECT covers
 # A column is one palette and a row is a shade level: the renderer picks its
 # palette as 30768 + (shade << 6), which walks down rows at a fixed column, and
 # a catalogue cell names only the column. Row 0 is the unshaded palette.
 
 
+def bank_row(lv, shade=0):
+    """A shade level as one palette of 256, which is how eight-bit art takes it."""
+    return struct.unpack_from("<256H", lv.data, lv.clut + 32 * CLUT_COLS * shade)
+
+
 def cluts(lv, shade=0):
-    base = lv.clut + 32 * CLUT_COLS * shade
-    return [struct.unpack_from("<16H", lv.data, base + 32 * i) for i in range(CLUT_COLS)]
+    row = bank_row(lv, shade)
+    return [row[16 * i:16 * i + 16] for i in range(CLUT_COLS)]
 
 
 def texel(atlas, x, y, width=ATLAS_TEXELS):
@@ -38,11 +41,6 @@ def atlas_bytes(lv):
 
 def atlas2_bytes(lv):
     return lv.data[lv.atlas2:lv.atlas2 + ATLAS2["w"] * ATLAS2["h"] * 2]
-
-
-def shade_palette(lv):
-    """The 256-entry palette the engine uploads as one CLUT; 8-bit cells use it."""
-    return struct.unpack_from("<256H", lv.data, lv.shade)
 
 
 def texel8(atlas, x, y, width):

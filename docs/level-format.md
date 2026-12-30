@@ -310,5 +310,4 @@ They are not meshes either: 0.6 to 7.7% of a bank's words read as vertices, wher
 
 ## Where the map departs from this
 
-- `tools/herc_render.py` draws eight-bit cells through `shade` and not the bank's row, so most of Vortex of Souls comes out black and parts of six other levels in the wrong colours.
 - Quads of one flat colour are left out.

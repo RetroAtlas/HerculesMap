@@ -13,7 +13,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from herc_disc import open_disc
 from herc_level import Level, ATLAS, ATLAS2, ATLAS_ROWS, ATLAS_TEXELS, PAGE_TEXELS, PAGE_X0
-from herc_art import atlas_bytes, atlas2_bytes, cluts, shade_palette, texel, texel8, CLUT_COLS
+from herc_art import atlas_bytes, atlas2_bytes, bank_row, cluts, texel, texel8, CLUT_COLS
 from herc_map import TILE, a1_entries, parse_piece
 from herc_mesh import read_cell
 from herc_world import World
@@ -38,7 +38,7 @@ class Painter:
         self.pal = cluts(lv)
         self.atlas = atlas_bytes(lv)
         self.atlas2 = atlas2_bytes(lv)
-        self.shade = shade_palette(lv)
+        self.row = bank_row(lv)
         self.ents = a1_entries(lv)
         self.cache = {}
 
@@ -108,7 +108,7 @@ class Painter:
         # PS1 quad winding: corners 0,1,2,3 are two triangles sharing 1-2
         uv = cd["corners"]
         for a, b, c in ((0, 1, 2), (1, 3, 2)):
-            cl = self.shade if src[5] else self.pal[cd["clut"]]
+            cl = self.row if src[5] else self.pal[cd["clut"]]
             self._tri(buf, W, H, (pts[a], pts[b], pts[c]), (uv[a], uv[b], uv[c]), cl, src)
 
     def _tri(self, buf, W, H, p, uv, cl, src):
