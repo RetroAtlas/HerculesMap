@@ -1,7 +1,7 @@
 import { $ } from "./dom.js";
 import { STRIP, TILE, kindColour } from "./config.js";
 import { state, sx, sy, wx, wy } from "./state.js";
-import { kindLabel } from "./data.js";
+import { isUnseen, kindLabel } from "./data.js";
 import { overview, strip, stripsFor, ready } from "./tiles.js";
 import { drawBackdrop } from "./backdrop.js";
 
@@ -102,7 +102,12 @@ function bounds(lvl) {
 export function visibleObjects() {
   const lvl = state.lvl;
   if (!lvl) return [];
-  return lvl.objects.filter((o) => !state.hiddenLayers.has(o.l) && !state.hiddenKinds.has(o.k));
+  return lvl.objects.filter(
+    (o) =>
+      !state.hiddenLayers.has(o.l) &&
+      !state.hiddenKinds.has(o.k) &&
+      (state.show.unseen || o === state.selected || !isUnseen(lvl, o.k)),
+  );
 }
 
 function objects() {
@@ -114,18 +119,19 @@ function objects() {
       py = sy(o.y);
     if (px < -20 || py < -20 || px > state.view.w + 20 || py > state.view.h + 20) continue;
     const sel = state.selected === o,
-      hov = state.hover === o;
+      hov = state.hover === o,
+      hollow = isUnseen(lvl, o.k);
     ctx.beginPath();
     ctx.moveTo(px, py - r);
     ctx.lineTo(px + r, py);
     ctx.lineTo(px, py + r);
     ctx.lineTo(px - r, py);
     ctx.closePath();
-    ctx.fillStyle = kindColour(o.k);
+    ctx.fillStyle = hollow ? "rgba(13,16,21,.6)" : kindColour(o.k);
     ctx.globalAlpha = sel || hov ? 1 : 0.88;
     ctx.fill();
-    ctx.strokeStyle = sel ? "#fff" : "rgba(0,0,0,.65)";
-    ctx.lineWidth = sel ? 2 : 1;
+    ctx.strokeStyle = sel ? "#fff" : hollow ? kindColour(o.k) : "rgba(0,0,0,.65)";
+    ctx.lineWidth = sel ? 2 : hollow ? 1.5 : 1;
     ctx.stroke();
     ctx.globalAlpha = 1;
     if (state.show.labels && state.cam.z > 0.35) {

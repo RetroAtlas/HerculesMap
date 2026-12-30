@@ -19,7 +19,7 @@ const WORDS = {
   "README.md": 1000,
   "docs/drawing.md": 2000,
   "docs/level-format.md": 4000,
-  "docs/objects.md": 1000,
+  "docs/objects.md": 2000,
 };
 
 test("every module, partial, test and tool is short enough to read whole", () => {

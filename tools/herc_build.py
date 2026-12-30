@@ -109,6 +109,7 @@ def finish_level(w, top, h, small, out):
         layers=w.layers, strips=len(small), ov=OVERVIEW_STEP,
         back=draw_backdrop(w, out),
         objects=objects, kinds={str(k): n for k, n in sorted(kinds.items())},
+        unseen=sorted({o["kind"] for o in w.objects if o["unseen"]}),
     )
 
 

@@ -5,7 +5,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from herc_disc import open_disc
-from herc_engine import NOTHING, Kind, kinds
+from herc_engine import kinds, unseen
 from herc_level import Level
 from herc_map import TILE, bends, columns, layer_header
 
@@ -22,25 +22,26 @@ class World:
         (self.layers, self.sections, self.width_cells,
          self.height_cells, self.nobjects, back) = layer_header(lv)
         self.columns = columns(lv)
-        self.objects = self._objects(lv.ptrs[0], back)
         self.ring = bends(lv)
+        self.objects = self._objects(lv.ptrs[0], back)
         self.w = TURN if self.ring else self.width_cells * TILE
         self.h = self.height_cells * TILE
 
     def _objects(self, p0, back):
-        """Where each object stands and its kind, but for the kinds that place nothing."""
+        """Where each object stands, its kind and whether the game shows it."""
         records = list(struct.iter_unpack(
             "<4H", self.lv.data[p0 + 10 + back:][:8 * self.nobjects]))
         known = kinds(self.lv.disc, self.lv.index, {kind for *_, kind in records})
         out = []
         for x, y, z, number in records:
-            kind = known.get(number, Kind(0, 0, 0, None))
-            if kind.type == NOTHING:
-                continue
+            kind = known[number]
             x, y, z = x + kind.x, y + kind.y, z + kind.z
+            if self.ring:
+                x %= TURN
             # an object belongs to the layer it is nearest to
             layer = min((z + LAYER_DEPTH // 2) // LAYER_DEPTH, self.layers - 1)
-            out.append(dict(x=x, y=y, z=z, layer=layer, kind=number))
+            out.append(dict(x=x, y=y, z=z, layer=layer, kind=number,
+                            unseen=unseen(self.lv.index, kind)))
         return out
 
     def cell(self, o):

@@ -20,3 +20,6 @@ export function kindName(levelId, kind) {
   return (perLevel && perLevel[kind]) || (names.any && names.any[kind]) || null;
 }
 export const kindLabel = (levelId, kind) => kindName(levelId, kind) || `Kind ${kind}`;
+
+// Whether the game draws nothing where a kind of a level stands.
+export const isUnseen = (lvl, kind) => lvl.unseen.includes(kind);

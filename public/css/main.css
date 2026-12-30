@@ -140,6 +140,11 @@ body.sidebar-open #sidebar {
   color: var(--dim);
   margin: 0 0 6px;
 }
+#sidebar h3 {
+  font-size: 12px;
+  color: var(--dim);
+  margin: 10px 0 4px;
+}
 #sidebar label {
   display: block;
   padding: 2px 0;
@@ -194,11 +199,16 @@ body.sidebar-open #sidebar {
 .kind:hover {
   background: var(--panel-2);
 }
-.kind .sw {
+.sw {
   width: 10px;
   height: 10px;
   border-radius: 2px;
   flex: none;
+  background: currentColor;
+}
+.sw.hollow {
+  border: 2px solid;
+  background: none;
 }
 .kind .n {
   margin-left: auto;
@@ -232,12 +242,6 @@ body.sidebar-open #sidebar {
 #results .row:hover,
 #results .row[aria-selected="true"] {
   background: var(--panel-2);
-}
-#results .row .sw {
-  width: 10px;
-  height: 10px;
-  border-radius: 2px;
-  flex: none;
 }
 #results .row small {
   color: var(--dim);
@@ -309,7 +313,7 @@ body.sidebar-open #sidebar {
   margin-left: auto;
 }
 #detail p {
-  margin: 8px 0 0;
+  margin: 0 0 8px;
   color: var(--dim);
 }
 

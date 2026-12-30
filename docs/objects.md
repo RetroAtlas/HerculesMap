@@ -47,8 +47,61 @@ What a pick-up does at Hercules' touch is a jump table at `0x80071ed4`, for the 
 | `0x400a` | where the level starts |
 | `0x400b` to `0x400f` | Hermes' checkpoints |
 
+**Bits 12 to 14 of a type are its class, and each class has a routine of its own** (`0x800562a0`):
+
+| Class | Routine | |
+| --- | --- | --- |
+| `0x0000` | `0x8004a208` | makes the actors: people and creatures, and what breaks, opens or can be lifted |
+| `0x1000` | `0x8004bd54` | makes nothing, and loads sprites or drops them |
+| `0x2000` | `0x8004b3ec` | makes the pick-ups and other small things |
+| `0x4000` | `0x8004ac18` | makes the start and the checkpoints |
+
+What is made is made just outside the screen.
+A type of class `0x1000` acts once it is 120 to 180 pixels from the screen's left edge, which is about the middle.
+
+## What the game never shows
+
+219 of the 1,412 objects draw nothing, and `unseen()` in `tools/herc_engine.py` says which.
+The map keeps them, as hollow diamonds.
+
+### Loading markers
+
+The 82 kinds of class `0x1000`, 194 objects in the three long levels on foot, only move [sprite banks](level-format.md#the-sprite-banks).
+`0x10nn` asks for bank `nn` (`0x8003da68`) and `0x18nn` drops it (`0x8003df0c`).
+`0x14mm` and `0x1cmm` do the same for the letters of HERCULES whose bits `mm` has, the first letter at bit 0, but for those already collected (`0x8006084c`, `0x80060910`).
+
+Who draws from a bank says what the marker is for.
+An actor's type names its bank in the last word of its 16 bytes of parameters, a small thing's in the last halfword of its 8, and the letters' banks are listed at `0x8006fc80`.
+A move can switch to another, with the command -18 of its script, which is how the other banks are read:
+
+| Bank | |
+| --- | --- |
+| `0x03` | Hercules lifting something: he draws from it from the moment he picks a thing up, and it is loaded only around the three there are |
+| `0x0d` to `0x11` | Phil |
+| `0x1a` | type `0x29` of Visit to Thebes, which is kind 11, and the level places none |
+| `0x1e` | the citizens who run across the square, types `0x39` to `0x3b` |
+| `0x44` | Nessus, whose moves use the banks up to `0x4b` |
+
+### What steers something else
+
+| Level | Kind | Type | |
+| --- | --- | --- | --- |
+| Forest of Centaurs | 73 | `0x9` | takes the camera and starts the fight with Nessus once Hercules passes it (`0x80063adc`) |
+| Visit to Thebes | 3 | `0x24` | is what the thugs with a sword and without one are listed under (`0x8006465c`), so that each can count how many are striking and hold back (`0x80064e24`) |
+| | 4 | `0x202d` | lowers the camera, which stands 64 above, to 32 as Hercules comes from 200 to 160 away (`0x80078dc4`) |
+| | 37 | `0x3c` | sends citizens running across the square from its edges for as long as bank `0x1e` is loaded, up to about 20 at a time (`0x8007c1ac`) |
+| | 38 | `0x3d` | sends the Harpies down, three at a time, once Hercules is in the square, at x from 8,961 to 10,751 (`0x8007c2f4`) |
+| Battle of Titans | 40, 42, 45 | `0x46`, `0x48`, `0x4b` | move the flight 128 further back, 32 further back and 128 nearer as it passes (`0x8007ad28`, `0x8007ade8`, `0x8007af08`) |
+
+### What is never made
+
 **Type 0 is an empty slot of the table.**
 All six objects of Medusa Battle are of such kinds and one of Battle of Titans, and in the running game nothing stands at their places.
+The map gives them no displacement, since the record of Medusa Battle's kind 6 would carry it out of the level.
+Two of the six lie past the end of a turn of the [arena](drawing.md#the-arenas), and the map stands them that much into the next.
+
+Nessus Battle has no table at all.
+The look-up of a level's record (`0x8004bae0`) runs on to the one that ends them, number 999, so the address of the table (`0x80072a78`) stays zero and the routine that makes objects returns at once.
 
 ## Not read yet
 

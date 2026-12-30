@@ -1,9 +1,10 @@
 import { $, el, emit, on } from "./dom.js";
 import { kindColour, STORE } from "./config.js";
 import { state } from "./state.js";
-import { kindLabel } from "./data.js";
+import { isUnseen, kindLabel } from "./data.js";
 import { draw, draw as redrawMap } from "./render.js";
 import { centreOn } from "./interaction.js";
+import { swatch } from "./swatch.js";
 import { drawThumb, crosshair } from "./thumb.js";
 import { setTileListener } from "./tiles.js";
 
@@ -59,17 +60,25 @@ export function buildKinds() {
   box.textContent = "";
   const lvl = state.lvl;
   if (!lvl) return;
-  const entries = Object.entries(lvl.kinds).sort((a, b) => b[1] - a[1] || a[0] - b[0]);
+  const hollow = ([k]) => isUnseen(lvl, Number(k));
+  const entries = Object.entries(lvl.kinds).sort(
+    (a, b) => hollow(a) - hollow(b) || b[1] - a[1] || a[0] - b[0],
+  );
   if (!entries.length) {
     box.append(el("p", null, "This level places no objects."));
     return;
   }
-  for (const [k, n] of entries) {
+  const firstHollow = entries.find(hollow);
+  for (const entry of entries) {
+    const [k, n] = entry;
+    if (entry === firstHollow) box.append(el("h3", null, "Invisible in the game"));
     const kind = Number(k);
     const b = el("button", "kind");
-    const sw = el("span", "sw");
-    sw.style.background = kindColour(kind);
-    b.append(sw, el("span", null, kindLabel(lvl.id, kind)), el("span", "n", String(n)));
+    b.append(
+      swatch(lvl, kind),
+      el("span", null, kindLabel(lvl.id, kind)),
+      el("span", "n", String(n)),
+    );
     b.title = "Click to toggle, shift-click to isolate";
     b.addEventListener("click", (e) => {
       if (e.shiftKey) {
@@ -99,6 +108,7 @@ export function showDetail(o) {
   const body = $("detailBody");
   body.textContent = "";
   body.append(el("h3", null, kindLabel(lvl.id, o.k)));
+  if (isUnseen(lvl, o.k)) body.append(el("p", null, "Invisible in the game."));
   const thumb = el("canvas", "thumb");
   thumb.width = 266;
   thumb.height = 110;
@@ -187,6 +197,7 @@ export function restore() {
 
 for (const [id, key] of [
   ["showObjects", "objects"],
+  ["showUnseen", "unseen"],
   ["showBackdrop", "backdrop"],
   ["showGrid", "grid"],
   ["showLabels", "labels"],

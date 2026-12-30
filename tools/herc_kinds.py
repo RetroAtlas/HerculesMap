@@ -60,10 +60,10 @@ def main():
         by = {}
         for o in w.objects:
             by.setdefault(o["kind"], []).append(o)
-        types = {k: f"_type_{kind.type:04x}" for k, kind in kinds(disc, i, by).items()}
+        types = {k: kind.type for k, kind in kinds(disc, i, by).items()}
         for kind, objs in sorted(by.items()):
             W, H, buf = sheet(painter, sorted(objs, key=lambda o: (o["x"], o["y"])))
-            write_png(os.path.join(d, f"kind_{kind:03d}{types.get(kind, '')}_x{len(objs)}.png"), W, H, buf)
+            write_png(os.path.join(d, f"kind_{kind:03d}_type_{types[kind]:04x}_x{len(objs)}.png"), W, H, buf)
         print(f"  L{i} {lv.name}: {len(by)} kinds -> {d}/")
 
 

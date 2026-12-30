@@ -18,7 +18,11 @@ OVERLAY = 0x80074A84                   # where an overlay is loaded
 
 # What a kind adds to the place of its object, and the type of thing it is.
 Kind = namedtuple("Kind", "x y z type")
-NOTHING = 0                            # the type of a kind that puts nothing there
+NOTHING = Kind(0, 0, 0, 0)             # a kind the game makes no object of
+
+CLASS, LOADS = 0x7000, 0x1000          # the class of a type, and the one that only loads sprites
+# By level, the types that only steer something else.
+STEER = {3: {0x9}, 5: {0x24, 0x202D, 0x3C, 0x3D}, 9: {0x46, 0x48, 0x4B}}
 
 
 def shade_at_player(disc, index):
@@ -38,14 +42,20 @@ def overlay(disc, index, address, size):
 
 
 def kinds(disc, index, numbers):
-    """{number: Kind} of a level, or none of them where its overlay has no table."""
+    """{number: Kind} of a level, all of them nothing where its overlay has no table."""
     if index not in WITH_KINDS:
-        return {}
+        return dict.fromkeys(numbers, NOTHING)
     blob, base = load(disc, "ENGINE1.")
     at = KIND_RECORDS - base + KIND_RECORD * WITH_KINDS.index(index) + KIND_TABLE
     table = struct.unpack_from("<I", blob, at)[0]
     out = {}
     for n in numbers:
         x, y, z, _, what = struct.unpack("<3h2H", overlay(disc, index, table + 10 * n, 10))
-        out[n] = Kind(x, y, z, what)
+        out[n] = Kind(x, y, z, what) if what else NOTHING
     return out
+
+
+def unseen(index, kind):
+    """Whether the game draws nothing for a kind of a level."""
+    return (kind == NOTHING or kind.type & CLASS == LOADS
+            or kind.type in STEER.get(index, ()))

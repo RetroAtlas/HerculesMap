@@ -1,7 +1,7 @@
 import { $, el, emit } from "./dom.js";
-import { kindColour } from "./config.js";
 import { state } from "./state.js";
 import { kindLabel } from "./data.js";
+import { swatch } from "./swatch.js";
 import { centreOn } from "./interaction.js";
 
 const input = $("search");
@@ -74,18 +74,14 @@ function render(list) {
         el("small", null, `${r.lvl.objects.length} objects`),
       );
     } else if (r.kind === "objects") {
-      const sw = el("span", "sw");
-      sw.style.background = kindColour(r.k);
       row.append(
-        sw,
+        swatch(r.lvl, r.k),
         el("span", null, kindLabel(r.lvl.id, r.k)),
         el("small", null, `${r.list.length} here`),
       );
     } else {
-      const sw = el("span", "sw");
-      sw.style.background = kindColour(r.k);
       row.append(
-        sw,
+        swatch(r.lvl, r.k),
         el("span", null, `${kindLabel(r.lvl.id, r.k)}`),
         el("small", null, `${r.n} in ${r.lvl.name}`),
       );
