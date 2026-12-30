@@ -43,7 +43,8 @@ Promise.all([loadJson("map_data_herc.json"), loadJson("annotations.json", {})]).
       `${mapped} of the ${mapped + unmapped} levels of <em>${data.game}</em>, ${data.platform}, ` +
       `read straight off the disc. The other ${unmapped} are 3D and not mapped. ` +
       `Playroom and Nessus Battle are on the disc, but the game never opens them. ` +
-      `The game numbers its kinds of object and names none, so many go by number here.`;
+      `Names come from the game, its manual and the film where those have one, and the rest ` +
+      `are plain descriptions. A hollow diamond is something the game never shows.`;
     buildLevels();
     resize();
     if (!applyHash()) selectLevel(data.levels[0].id);

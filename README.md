@@ -23,14 +23,13 @@ What the disc holds, and what each reading of it rests on, is in [docs/level-for
 ## Object names
 
 The game numbers its objects and **names none of them**.
-A table in each level's code overlay (`/OV/OV<n>.`) gives every kind a [type](docs/objects.md#types).
-The types of the pick-ups, the start and the checkpoints are the engine's and mean the same in every level; most of the others lead into the overlay's own code, which has not been read.
+A table in each level's code overlay (`/OV/OV<n>.`) gives every kind a [type](docs/objects.md#types), and the type leads to the code that runs it.
 
-Kinds keep the game's own numbers, and [`public/annotations.json`](public/annotations.json) holds the names found so far, for one level or for all of them.
+Kinds keep the game's own numbers, and [`public/annotations.json`](public/annotations.json) names them, for one level or for all of them.
 The viewer falls back to `Kind 12` for anything unnamed.
 OddworldMap curates its place names the same way.
 
-A name goes in only where the code says what a thing does or the running game shows what it is.
+A name goes in only where the code says what a thing does or the running game shows what it is, and [docs/objects.md](docs/objects.md#names) has what the names rest on.
 The artwork behind a marker says neither, since the map draws no objects, but it tells where to look in the game, and two things show it:
 
 - the map's detail panel crops the artwork around whatever you select;

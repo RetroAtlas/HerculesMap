@@ -23,7 +23,7 @@ An object stands in the cell it is nearest to: the look-up of its light (`0x8004
 
 ## Types
 
-**No name for a kind has turned up, but a type number has.**
+**No file of the game names a kind, but a table gives each a type.**
 The routine at `0x80055cd0` looks each object's kind up in a table of ten-byte records, `s16 x, s16 y, s16 z, u16 value, u16 type`, and adds the first three to the object's place.
 27 kinds move their objects so, by 64 units at the most, but for the two of Hydra Battle, which go three layers further in.
 That table is in the level's overlay.
@@ -78,7 +78,7 @@ A move can switch to another, with the command -18 of its script, which is how t
 | --- | --- |
 | `0x03` | Hercules lifting something: he draws from it from the moment he picks a thing up, and it is loaded only around the three there are |
 | `0x0d` to `0x11` | Phil |
-| `0x1a` | type `0x29` of Visit to Thebes, which is kind 11, and the level places none |
+| `0x1a` | type `0x29` of Visit to Thebes, which is kind 11 and stands nowhere in the level |
 | `0x1e` | the citizens who run across the square, types `0x39` to `0x3b` |
 | `0x44` | Nessus, whose moves use the banks up to `0x4b` |
 
@@ -103,6 +103,39 @@ Two of the six lie past the end of a turn of the [arena](drawing.md#the-arenas),
 Nessus Battle has no table at all.
 The look-up of a level's record (`0x8004bae0`) runs on to the one that ends them, number 999, so the address of the table (`0x80072a78`) stays zero and the routine that makes objects returns at once.
 
+## Names
+
+[`public/annotations.json`](../public/annotations.json) has a name for every kind the nine levels place.
+What a kind is was settled by its code or by walking up to it in the running game.
+What to call it comes from the first of these that has a word for it:
+
+| From | Names |
+| --- | --- |
+| the game's credits | Phil, Meg, Nessus, Zeus, the Rock and the Lava Titan, the Black Marketeer |
+| what Hercules says in the recordings under `/XA` | Zeus' Lightning Sword, Apollo's Sword of Fire |
+| the manual | the dummies, sharks and birds of Phil's training, the Goat, Pegasus, the Centaurs, the Griffins, the Thebian Thugs (its spelling), the Skeleton Warriors, the Minotaur, the Harpies, the Chariots, the Citizens of Thebes, the Ice and the Wind Titan, the pick-ups, the Hermes Level Marker and the swing pole |
+| the film's credits | the Burnt Man, the Earthquake Lady, the Heavyset Woman |
+| the film's junior novel | the Old Man, the Fat Man |
+| the wikis of the film | Snowball, and the five gods in chains |
+| none of these | plain words for what a thing is or does |
+
+**The people of Thebes are matched by their looks** to the crowd that meets Hercules there in the film, the Burnt Man apart, whose singed hair and piece of column leave no doubt.
+The Old Man has the least to go by.
+The five gods are told apart by skin, hair and helmet, and Bacchus goes by Dionysus too.
+
+**One man of Thebes has artwork and no place.**
+Bank `0x1a`, lent to another actor in the running game, draws a thin man in rags with black hair, a long neck and a long nose.
+The credits name an End of the World Man whom nobody on the map resembles, which may be he, and nothing in the files says so.
+
+### What the names of things to use rest on
+
+- **Ground to slam through** breaks at the third ground slam (`0x80066a3c`, `0x80066bac`), which is Down and Triangle in the air, bit `0x20` of the move word at `0x800748d8`.
+- **Columns and rocks to punch through** take one Power Punch at its full charge, which is what the manual says of obstacles.
+- **Phil's gates** part Training Ground into areas, which begin at x 0, 2,384, 3,152, 3,920, 6,480, 7,664 and 8,832 (`0x8007e948`).
+  Phil waits until every dummy of the area is down (`0x800682f0`) and opens the next, a statue on wheels (`0x800685d8`) or two stone feet on ropes (`0x800686e0`).
+- **The stone block to lift** stands by the Minotaur and goes once `0x8007ca1a` is 9, which his own code writes (`0x8007909c`).
+- **The Black Marketeer** opens his coat when Hercules is within 48 of him, and eight pick-ups fly out (`0x80075758`).
+
 ## Not read yet
 
-- What the other types are: the code of most is in the overlays.
+- What a kind's `value` says of anything but a letter.
