@@ -2,7 +2,8 @@
 
 Guidance for AI agents working in this repo.
 Read [README.md](README.md) first: what this is, how to use the map and how to rebuild it.
-What the disc holds, and what each reading rests on, is in [docs/level-format.md](docs/level-format.md); a new finding goes there and not here.
+What the disc holds, and what each reading rests on, is in [docs/level-format.md](docs/level-format.md), and how a level gets from there to the screen in [docs/drawing.md](docs/drawing.md);
+a new finding goes there and not here.
 
 ## Before a commit
 

@@ -17,6 +17,7 @@ const CAPS = {
 const WORDS = {
   "CLAUDE.md": 1000,
   "README.md": 1000,
+  "docs/drawing.md": 1000,
   "docs/level-format.md": 4000,
 };
 
