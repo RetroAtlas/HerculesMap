@@ -5,8 +5,8 @@ grids lie past the resident image, cut along the level into sections that
 overlap.
 
 A cell names an entry in the header's `a1` array, whose low halfword is a
-self-relative offset (scaled by four) to a small mesh; bit 0 of the cell mirrors
-that mesh.
+self-relative offset (scaled by four) to a small mesh. The mesh stands as it is
+stored where bit 0 of the cell is set, and is mirrored where it is clear.
 """
 import os
 import struct

@@ -170,7 +170,7 @@ u0 v0 clut(u16)      u1 v1 tpage(u16)      u2 v2 u3 v3
 The renderer at `0x80045a80` shows what a level is made of: an indexed mesh whose quads wear cells of the catalogue.
 
 **A vertex is one word holding three signed bytes**: x in bits 0 to 7, y in bits 8 to 15 with its sign carried on through bit 23, and z in bits 24 to 31.
-That is the loader at `0x8004620c` reading it, and a second path at `0x80046284` takes `64 - x`, which mirrors a piece.
+That is the loader at `0x8004620c` reading it, and its second path, at `0x80046284`, takes `64 - x`, which mirrors a piece.
 All 33,420 vertices of the grid pieces keep the rule about the sign.
 
 **A quad is two words.**
@@ -207,11 +207,15 @@ A level is a stack of layers, each a grid of 64-unit cells stored column by colu
 
 | Bits | Meaning |
 | --- | --- |
-| 0 | mirror the piece left to right |
+| 0 | 1 where the piece stands as it is stored, 0 where it is mirrored left to right |
 | 1 to 10 | the piece, counted from 1 in `a1`; 0 is an empty cell |
 | 11 to 31 | not read |
 
-That is the walker at `0x800489ec`: `(cell & 2046) >> 1` is the piece, `cell & 1` turns a place `x` in the cell into `63 - x`, and shifts by 6 are the cell's size.
+The walk that draws a level is at `0x80045178`, and `0x800458c8` draws one cell: `(cell & 0x7fe) >> 1` is the piece, and bit 0 picks between the two paths of the [vertex loader](#geometry).
+
+Another routine reads the cells for a different end, how high the floor is at a place, and it is easy to take for the walk that draws.
+It is at `0x800488d8`, and follows the high halfword of the `a1` entry, an offset in bytes from itself, to a list of heights across the piece.
+The heights are stored right to left, so it turns a place `x` in the cell into `63 - x` where bit 0 is set, the opposite of what the drawing does.
 
 The layer header is at the first pointer past the fixed fields: `u16 layers, u16 sections, u16 width, u16 height, u16 objects, s16 back`, the width and height in cells.
 A `u32` for each layer follows, its depth behind the layer before: 0 for the first and 128 for every other.
@@ -299,7 +303,7 @@ They are not meshes either: 0.6 to 7.7% of a bank's words read as vertices, wher
 ## Not read yet
 
 - What a type is: the code behind each is in the overlays and the engines, and no table found so far names one.
-- Bits 11 and up of a cell, and the high halfword of an `a1` entry, which the walker at `0x800489ec` follows as an offset of its own.
+- Bits 11 and up of a cell.
 - Where a batch of `a2` stands in a level.
 - The 48-byte records in ENGINE3's chunks, and with them the three levels the map leaves out.
 - How the sprite banks are compressed.

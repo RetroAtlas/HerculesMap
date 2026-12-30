@@ -167,7 +167,7 @@ def crop(world, cx, cy, w, h, painter=None):
     x0, y0 = cx - w // 2, cy - h // 2
     buf = bytearray(w * h * 4)
     for layer, col, row, cell in world.cells():
-        got = p.piece((cell >> 1) & 0x3FF, cell & 1)
+        got = p.piece((cell >> 1) & 0x3FF, not cell & 1)
         if not got:
             continue
         px, py, pw, ph, src = got
@@ -187,7 +187,7 @@ def strips(world, step=1, shear=None):
     n = -(-W // sw)
     placed = [[] for _ in range(n)]
     for layer, col, row, cell in world.cells():
-        got = p.piece((cell >> 1) & 0x3FF, cell & 1)
+        got = p.piece((cell >> 1) & 0x3FF, not cell & 1)
         if not got:
             continue
         x0, y0, w, h, _ = got
