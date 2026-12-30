@@ -5,7 +5,7 @@ the artwork, the tile grids that lay it out, and every object the game places.
 
 The other three run on a second engine whose geometry format is not decoded, so they appear in the level list greyed out.
 
-What the disc holds, and what each reading of it rests on, is in [docs/level-format.md](docs/level-format.md), and how a level is drawn from it in [docs/drawing.md](docs/drawing.md).
+What the disc holds, and what each reading of it rests on, is in [docs/level-format.md](docs/level-format.md), what a level places in [docs/objects.md](docs/objects.md), and how a level is drawn in [docs/drawing.md](docs/drawing.md).
 
 ## Using the map
 
@@ -23,7 +23,7 @@ What the disc holds, and what each reading of it rests on, is in [docs/level-for
 ## Object names
 
 The game numbers its objects and **names none of them**.
-A table in each level's code overlay (`/OV/OV<n>.`) gives every kind a [type](docs/level-format.md#objects).
+A table in each level's code overlay (`/OV/OV<n>.`) gives every kind a [type](docs/objects.md#types).
 The types of the pick-ups, the start and the checkpoints are the engine's and mean the same in every level; most of the others lead into the overlay's own code, which has not been read.
 
 Kinds keep the game's own numbers, and [`public/annotations.json`](public/annotations.json) holds the names found so far, for one level or for all of them.
