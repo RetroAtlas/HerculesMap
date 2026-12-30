@@ -20,7 +20,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from herc_disc import open_disc
 from herc_level import Level, NAMES, ENGINE
 from herc_world import World
-from herc_render import Z_SHEAR, Painter
+from herc_render import Painter
 from png import optimise, write_png
 
 STRIP = 1024
@@ -57,13 +57,13 @@ def write_image(path, w, h, rgba):
 
 
 @lru_cache(maxsize=2)
-def painter(level, shear):
-    return Painter(World(Level(open_disc(), level)), shear)
+def painter(level):
+    return Painter(World(Level(open_disc(), level)))
 
 
-def draw_strip(level, k, out, shear):
+def draw_strip(level, k, out):
     """Draw and write one strip of a level, and return it shrunk for the overview."""
-    p = painter(level, shear)
+    p = painter(level)
     rgba = p.window(k * STRIP, 0, STRIP, p.world.h)
     write_image(os.path.join(folder(out, level), f"{k}.png"), STRIP, p.world.h, rgba)
     return shrink(rgba, STRIP, p.world.h, OVERVIEW_STEP)
@@ -75,15 +75,18 @@ def finish_level(w, small, out):
     ow, oh = w.w // OVERVIEW_STEP, w.h // OVERVIEW_STEP
     write_image(os.path.join(folder(out, lv.index), "ov.png"), ow, oh,
                 beside(small, STRIP // OVERVIEW_STEP, oh, ow))
-    kinds = Counter(o["kind"] for o in w.objects)
+    objects = []
+    for o in w.objects:
+        x, y = w.place(o["x"], o["y"], o["z"])
+        objects.append(dict(x=x, y=round(y), l=o["layer"], k=o["kind"]))
+    kinds = Counter(o["k"] for o in objects)
     print(f"  L{lv.index} {lv.name}: {w.w}x{w.h}, {len(small)} strips, "
-          f"{len(w.objects)} objects, {len(kinds)} kinds")
+          f"{len(objects)} objects, {len(kinds)} kinds")
     return dict(
         id=lv.index, short=f"L{lv.index}", name=lv.name, engine=lv.engine,
         w=w.w, h=w.h, cellsW=w.width_cells, cellsH=w.height_cells,
         layers=w.layers, sections=w.sections, strips=len(small), ov=OVERVIEW_STEP,
-        objects=[dict(x=o["x"], y=o["y"], l=o["layer"], k=o["kind"]) for o in w.objects],
-        kinds={str(k): n for k, n in sorted(kinds.items())},
+        objects=objects, kinds={str(k): n for k, n in sorted(kinds.items())},
     )
 
 
@@ -97,8 +100,6 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--level", type=int)
     ap.add_argument("--out", default=OUT)
-    ap.add_argument("--shear", type=float, default=Z_SHEAR,
-                    help="how far z displaces a vertex vertically (default %(default)s)")
     a = ap.parse_args()
     disc = open_disc()
     want = [a.level] if a.level is not None else range(12)
@@ -112,7 +113,7 @@ def main():
                 continue
             w = World(lv)
             os.makedirs(folder(a.out, i), exist_ok=True)
-            jobs.append((w, [pool.submit(draw_strip, i, k, a.out, a.shear)
+            jobs.append((w, [pool.submit(draw_strip, i, k, a.out)
                              for k in range(-(-w.w // STRIP))]))
         levels = [finish_level(w, [s.result() for s in strips], a.out) for w, strips in jobs]
     if skipped:
@@ -130,7 +131,6 @@ def main():
         game="Disney's Hercules Action Game",
         platform="PlayStation (NTSC v1.1)",
         strip=STRIP,
-        shear=a.shear,
         levels=levels,
         unplayable=unplayable,
     )

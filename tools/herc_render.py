@@ -26,9 +26,6 @@ from herc_world import LAYER_DEPTH, TURN, World
 from png import write_png
 from vram import VRAM_W, rgba
 
-# How far up the picture a point moves for each unit it lies further back.
-Z_SHEAR = 0.25
-
 # There is no depth buffer: the game sorts its quads into slots, this many to a
 # layer, and paints them from the furthest slot to the nearest.
 SLOTS = 64
@@ -71,25 +68,14 @@ def add(behind, light):
 
 
 class Painter:
-    def __init__(self, world, shear=Z_SHEAR):
+    def __init__(self, world):
         self.world = world
-        self.shear = shear
         self.vram = video_memory(world.lv)
         self.row = bank_row(world.lv, shade_at_player(world.lv.disc, world.lv.index))
         self.pages = {}
         self.palettes = {}
         self.light = Light(world.lv)
         self.shapes = self._shapes()
-
-    def place(self, x, y, z):
-        """Where a point of the level stands on the map.
-
-        From the middle of an arena its places run right to left, and what has the
-        greater depth is nearer.
-        """
-        if self.world.ring:
-            return TURN - x, y + z * self.shear
-        return x, y - z * self.shear
 
     def _shapes(self):
         """Every quad that faces the map, furthest first."""
@@ -110,7 +96,7 @@ class Painter:
                 verts = [(TILE - x, y, z) for x, y, z in verts]
             if ring and piece.double:
                 verts = [(2 * x, 2 * y + TILE // 2, z) for x, y, z in verts]
-            points = [self.place(col * TILE + x, row * TILE + y, layer * LAYER_DEPTH + z)
+            points = [self.world.place(col * TILE + x, row * TILE + y, layer * LAYER_DEPTH + z)
                       for x, y, z in verts]
             ramp, lit = self.light.on(cell, verts)
             for q in piece.quads:

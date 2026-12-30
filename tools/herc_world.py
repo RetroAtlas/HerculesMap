@@ -5,11 +5,15 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from herc_disc import open_disc
+from herc_engine import NOTHING, Kind, kinds
 from herc_level import Level
 from herc_map import TILE, bends, columns, layer_header
 
 LAYER_DEPTH = 128             # from one layer to the next, in level pixels
 TURN = 4096                   # once around an arena, in the same
+
+# How far up the map a point moves for each unit it lies further back.
+Z_SHEAR = 0.25
 
 
 class World:
@@ -24,12 +28,30 @@ class World:
         self.h = self.height_cells * TILE
 
     def _objects(self, p0, back):
-        at = p0 + 10 + back
+        """Where each object stands and its kind, but for the kinds that place nothing."""
+        records = list(struct.iter_unpack(
+            "<4H", self.lv.data[p0 + 10 + back:][:8 * self.nobjects]))
+        known = kinds(self.lv.disc, self.lv.index, {kind for *_, kind in records})
         out = []
-        for k in range(self.nobjects):
-            x, y, z, kind = struct.unpack_from("<4H", self.lv.data, at + 8 * k)
-            out.append(dict(x=x, y=y, z=z, layer=z // LAYER_DEPTH, kind=kind))
+        for x, y, z, number in records:
+            kind = known.get(number, Kind(0, 0, 0, None))
+            if kind.type == NOTHING:
+                continue
+            x, y, z = x + kind.x, y + kind.y, z + kind.z
+            # an object belongs to the layer it is nearest to
+            layer = min((z + LAYER_DEPTH // 2) // LAYER_DEPTH, self.layers - 1)
+            out.append(dict(x=x, y=y, z=z, layer=layer, kind=number))
         return out
+
+    def place(self, x, y, z):
+        """Where a point of the level stands on the map.
+
+        From the middle of an arena its places run right to left, and what has the
+        greater depth is nearer.
+        """
+        if self.ring:
+            return TURN - x, y + z * Z_SHEAR
+        return x, y - z * Z_SHEAR
 
     def cells(self):
         """Yield (layer, column, row, cell word) back to front."""
@@ -50,7 +72,6 @@ if __name__ == "__main__":
             print(f"L{i:<2d} {lv.name[:18]:18s}  (no grid store)")
             continue
         w = World(lv)
-        kinds = len({o['kind'] for o in w.objects})
         print(f"L{i:<2d} {lv.name[:18]:18s} {w.width_cells:5d}x{w.height_cells:<5d} "
               f"{w.w:6d}x{w.h:<6d} {w.layers:4d} {w.sections:5d} "
-              f"{len(w.objects):8d} {kinds:6d}")
+              f"{len(w.objects):8d} {len({o['kind'] for o in w.objects}):6d}")

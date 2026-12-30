@@ -26,7 +26,7 @@ def sheet(painter, objs):
     tiles = []
     mid = BOX // 2
     for o in objs[:SAMPLES]:
-        x, y = painter.place(o["x"], o["y"], o["z"])
+        x, y = painter.world.place(o["x"], o["y"], o["z"])
         tile = on_black(painter.window(int(x) - mid, int(y) - mid, BOX, BOX))
         for d in range(-5, 6):
             for px, py in ((mid + d, mid), (mid, mid + d)):

@@ -265,15 +265,17 @@ A record is eight bytes:
 ```
 u16 x        pixels, along the whole level
 u16 y        pixels
-u16 layer    depth, 128 to a layer
+u16 z        depth, 128 to a layer
 u16 kind     the game's own number for the object
 ```
 
 The places are the level's and not a section's: Training Ground's objects run to x = 31,681 in a level 32,000 wide, and Forest of Centaurs' to 19,118 in one of 19,840.
-The layer is a multiple of 128 in all but five of the 1,412 objects, and the five are in Forest of Centaurs.
+The depth is a multiple of 128 in all but five of the 1,412 objects, and the five are in Forest of Centaurs.
+An object stands in the cell it is nearest to: the look-up of its light (`0x80048b44`) takes layer `(z + 64) >> 7`, row `(y + 32) >> 6` and column `x >> 6`.
 
 **No name for a kind has turned up, but a type number has.**
-The routine at `0x80055cd0` looks each object's kind up in a table of ten-byte records, `s16 x, s16 y, s16 depth, u16, u16 type`, and adds the first three to the object's place.
+The routine at `0x80055cd0` looks each object's kind up in a table of ten-byte records, `s16 x, s16 y, s16 z, u16, u16 type`, and adds the first three to the object's place.
+27 kinds move their objects so, by 64 units at the most, but for the two of Hydra Battle, which go three layers further in.
 That table is in the level's overlay.
 Overlays load at `0x80074a84`, where their own calls land on the starts of their own functions, and eight of ENGINE1's nine levels have a record, 72 bytes each from `0x8006c44c`, that points into theirs at `+0x40`.
 Nessus Battle has none, its overlay being the bare return.
@@ -281,6 +283,9 @@ Nessus Battle has none, its overlay being the bare return.
 So a kind means what its level's overlay says: 54 is type `0x2019` in Training Ground, `0x26` in Forest of Centaurs and `0x101d` in Visit to Thebes.
 Types recur from level to level, and the routine counts two of them wherever they stand:
 `0x2018`, which is kind 55 in Training Ground, 1 in Forest of Centaurs and 85 in Visit to Thebes, and `0x2019`, which is 54, 2 and 84.
+
+**Type 0 is an empty slot of the table.**
+All six objects of Medusa Battle are of such kinds and one of Battle of Titans, and in the running game nothing stands at their places.
 
 ## The sprite banks
 
@@ -307,7 +312,7 @@ They are not meshes either: 0.6 to 7.7% of a bank's words read as vertices, wher
 - **A grid of fixed camera screens**, which is what Oddworld's levels are.
   Nothing in the file is addressed by camera, and the draw path is a perspective transform and not a copy of painted backdrops.
 - **Objects placed by code**, as in Metal Slug X.
-  The table is plain data: Medusa Battle's six run over x from 232 to 6,016 with y between 676 and 752, things standing on one floor.
+  The table is plain data, and in the running game the things turn up at the places it gives.
 - **`a1` as an array of pointers.**
   In Medusa Battle only 45 of its 53 values would land inside the file, against all 16 of `a2`'s.
 

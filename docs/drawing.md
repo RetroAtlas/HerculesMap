@@ -74,6 +74,8 @@ A place is then where its numbers say all along the level, and a floor still sho
 It unrolls an arena into one turn of wall as it looks from the middle.
 There x runs from right to left, and a greater depth is nearer and moves a point down.
 
+An object's marker is moved with its depth as the artwork is, so it stands where the artwork of its layer does.
+
 ### Where the map departs from the game
 
 - The map shows a level as one flat picture, which the game's camera never does.
