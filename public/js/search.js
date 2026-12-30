@@ -1,6 +1,6 @@
 import { $, el, emit } from "./dom.js";
 import { state } from "./state.js";
-import { kindLabel } from "./data.js";
+import { isUnseen, kindLabel } from "./data.js";
 import { swatch } from "./swatch.js";
 import { centreOn } from "./interaction.js";
 
@@ -26,6 +26,10 @@ function query(q) {
       out.push({ kind: "level", lvl: L });
     }
   }
+  // a name typed in full comes first, and what the game never shows last
+  const rank = (r) =>
+    2 * isUnseen(r.lvl, r.k) + (kindLabel(r.lvl.id, r.k).toLowerCase() !== needle);
+  const ranked = (list) => list.sort((a, b) => rank(a) - rank(b));
   if (lvl) {
     const asNum = /^\d+$/.test(needle) ? Number(needle) : null;
     const seen = new Map();
@@ -36,9 +40,10 @@ function query(q) {
         seen.get(o.k).push(o);
       }
     }
-    for (const [k, list] of seen) out.push({ kind: "objects", k, list, lvl });
+    out.push(...ranked([...seen].map(([k, list]) => ({ kind: "objects", k, list, lvl }))));
   }
   // objects in other levels, so a search finds things off the current map too
+  const elsewhere = [];
   for (const L of state.data.levels) {
     if (L === lvl) continue;
     const asNum = /^\d+$/.test(needle) ? Number(needle) : null;
@@ -46,10 +51,11 @@ function query(q) {
       const kk = Number(k);
       const label = kindLabel(L.id, kk).toLowerCase();
       if (asNum !== null ? kk === asNum : label.includes(needle)) {
-        out.push({ kind: "elsewhere", k: kk, n, lvl: L });
+        elsewhere.push({ kind: "elsewhere", k: kk, n, lvl: L });
       }
     }
   }
+  out.push(...ranked(elsewhere));
   return out.slice(0, 60);
 }
 
