@@ -1,7 +1,7 @@
 import { $, el, emit, on } from "./dom.js";
-import { kindColour, STORE } from "./config.js";
+import { STORE } from "./config.js";
 import { state } from "./state.js";
-import { isUnseen, kindLabel } from "./data.js";
+import { groupOf, groups } from "./data.js";
 import { draw, draw as redrawMap } from "./render.js";
 import { centreOn } from "./interaction.js";
 import { swatch } from "./swatch.js";
@@ -60,40 +60,34 @@ export function buildKinds() {
   box.textContent = "";
   const lvl = state.lvl;
   if (!lvl) return;
-  const hollow = ([k]) => isUnseen(lvl, Number(k));
-  const entries = Object.entries(lvl.kinds).sort(
-    (a, b) => hollow(a) - hollow(b) || b[1] - a[1] || a[0] - b[0],
+  const rows = groups(lvl).sort(
+    (a, b) => a.unseen - b.unseen || b.n - a.n || a.kinds[0] - b.kinds[0],
   );
-  if (!entries.length) {
+  if (!rows.length) {
     box.append(el("p", null, "This level places no objects."));
     return;
   }
-  const firstHollow = entries.find(hollow);
-  for (const entry of entries) {
-    const [k, n] = entry;
-    if (entry === firstHollow) box.append(el("h3", null, "Invisible in the game"));
-    const kind = Number(k);
+  const hidden = (row) => row.kinds.every((kind) => state.hiddenKinds.has(kind));
+  const firstUnseen = rows.find((row) => row.unseen);
+  for (const row of rows) {
+    if (row === firstUnseen) box.append(el("h3", null, "Invisible in the game"));
     const b = el("button", "kind");
-    b.append(
-      swatch(lvl, kind),
-      el("span", null, kindLabel(lvl.id, kind)),
-      el("span", "n", String(n)),
-    );
+    b.append(swatch(row), el("span", null, row.name), el("span", "n", String(row.n)));
     b.title = "Click to toggle, shift-click to isolate";
     b.addEventListener("click", (e) => {
       if (e.shiftKey) {
-        const only = state.hiddenKinds.size !== entries.length - 1 || state.hiddenKinds.has(kind);
-        state.hiddenKinds = new Set(
-          only ? entries.map(([x]) => Number(x)).filter((x) => x !== kind) : [],
-        );
+        const others = rows.filter((other) => other !== row);
+        const alone = !hidden(row) && others.every(hidden);
+        state.hiddenKinds = new Set(alone ? [] : others.flatMap((other) => other.kinds));
       } else {
-        state.hiddenKinds.has(kind) ? state.hiddenKinds.delete(kind) : state.hiddenKinds.add(kind);
+        const change = hidden(row) ? "delete" : "add";
+        for (const kind of row.kinds) state.hiddenKinds[change](kind);
       }
       buildKinds();
       save();
       draw();
     });
-    if (state.hiddenKinds.has(kind)) b.classList.add("muted");
+    if (hidden(row)) b.classList.add("muted");
     box.append(b);
   }
 }
@@ -105,10 +99,11 @@ export function showDetail(o) {
     return;
   }
   const lvl = state.lvl;
+  const { name, unseen, kinds } = groupOf(lvl, o.k);
   const body = $("detailBody");
   body.textContent = "";
-  body.append(el("h3", null, kindLabel(lvl.id, o.k)));
-  if (isUnseen(lvl, o.k)) body.append(el("p", null, "Invisible in the game."));
+  body.append(el("h3", null, name));
+  if (unseen) body.append(el("p", null, "Invisible in the game."));
   const thumb = el("canvas", "thumb");
   thumb.width = 266;
   thumb.height = 110;
@@ -124,9 +119,11 @@ export function showDetail(o) {
   ];
   for (const [k, v] of rows) dl.append(el("dt", null, k), el("dd", null, v));
   body.append(dl);
-  // Stepping the instances of a kind is what makes one findable: a level
+  // Stepping the instances of a group is what makes one findable: a level
   // places a hundred of some of them and nothing else distinguishes one.
-  const same = lvl.objects.filter((x) => x.k === o.k).sort((a, b) => a.x - b.x || a.y - b.y);
+  const same = lvl.objects
+    .filter((x) => kinds.includes(x.k))
+    .sort((a, b) => a.x - b.x || a.y - b.y);
   const at = same.indexOf(o);
   const nav = el("div", "nav");
   const step = (d) => {
@@ -155,7 +152,7 @@ let pending = null;
 function paintThumb(canvas, lvl, o) {
   pending = () => {
     drawThumb(canvas, lvl, o.x, o.y, 200);
-    crosshair(canvas, kindColour(o.k));
+    crosshair(canvas, groupOf(lvl, o.k).colour);
   };
   pending();
 }

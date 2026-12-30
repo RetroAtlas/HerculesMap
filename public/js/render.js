@@ -1,7 +1,7 @@
 import { $ } from "./dom.js";
-import { STRIP, TILE, kindColour } from "./config.js";
+import { STRIP, TILE } from "./config.js";
 import { state, sx, sy, wx, wy } from "./state.js";
-import { isUnseen, kindLabel } from "./data.js";
+import { groupOf } from "./data.js";
 import { overview, strip, stripsFor, ready } from "./tiles.js";
 import { drawBackdrop } from "./backdrop.js";
 
@@ -106,7 +106,7 @@ export function visibleObjects() {
     (o) =>
       !state.hiddenLayers.has(o.l) &&
       !state.hiddenKinds.has(o.k) &&
-      (state.show.unseen || o === state.selected || !isUnseen(lvl, o.k)),
+      (state.show.unseen || o === state.selected || !groupOf(lvl, o.k).unseen),
   );
 }
 
@@ -120,27 +120,26 @@ function objects() {
     if (px < -20 || py < -20 || px > state.view.w + 20 || py > state.view.h + 20) continue;
     const sel = state.selected === o,
       hov = state.hover === o,
-      hollow = isUnseen(lvl, o.k);
+      { name, unseen, colour } = groupOf(lvl, o.k);
     ctx.beginPath();
     ctx.moveTo(px, py - r);
     ctx.lineTo(px + r, py);
     ctx.lineTo(px, py + r);
     ctx.lineTo(px - r, py);
     ctx.closePath();
-    ctx.fillStyle = hollow ? "rgba(13,16,21,.6)" : kindColour(o.k);
+    ctx.fillStyle = unseen ? "rgba(13,16,21,.6)" : colour;
     ctx.globalAlpha = sel || hov ? 1 : 0.88;
     ctx.fill();
-    ctx.strokeStyle = sel ? "#fff" : hollow ? kindColour(o.k) : "rgba(0,0,0,.65)";
-    ctx.lineWidth = sel ? 2 : hollow ? 1.5 : 1;
+    ctx.strokeStyle = sel ? "#fff" : unseen ? colour : "rgba(0,0,0,.65)";
+    ctx.lineWidth = sel ? 2 : unseen ? 1.5 : 1;
     ctx.stroke();
     ctx.globalAlpha = 1;
     if (state.show.labels && state.cam.z > 0.35) {
       ctx.font = "10px ui-sans-serif, system-ui, sans-serif";
-      const t = kindLabel(lvl.id, o.k);
       ctx.fillStyle = "rgba(0,0,0,.7)";
-      ctx.fillText(t, px + r + 2, py + 3.5);
+      ctx.fillText(name, px + r + 2, py + 3.5);
       ctx.fillStyle = "#dfe6f0";
-      ctx.fillText(t, px + r + 1, py + 3);
+      ctx.fillText(name, px + r + 1, py + 3);
     }
   }
   ctx.restore();

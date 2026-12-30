@@ -1,6 +1,6 @@
 import { $, el, emit } from "./dom.js";
 import { state } from "./state.js";
-import { isUnseen, kindLabel } from "./data.js";
+import { groups } from "./data.js";
 import { swatch } from "./swatch.js";
 import { centreOn } from "./interaction.js";
 
@@ -26,36 +26,23 @@ function query(q) {
       out.push({ kind: "level", lvl: L });
     }
   }
+  const asNum = /^\d+$/.test(needle) ? Number(needle) : null;
+  const matching = ({ name, kinds }) => {
+    if (asNum !== null) return kinds.filter((k) => k === asNum);
+    return name.toLowerCase().includes(needle) ? kinds : [];
+  };
   // a name typed in full comes first, and what the game never shows last
-  const rank = (r) =>
-    2 * isUnseen(r.lvl, r.k) + (kindLabel(r.lvl.id, r.k).toLowerCase() !== needle);
-  const ranked = (list) => list.sort((a, b) => rank(a) - rank(b));
-  if (lvl) {
-    const asNum = /^\d+$/.test(needle) ? Number(needle) : null;
-    const seen = new Map();
-    for (const o of lvl.objects) {
-      const label = kindLabel(lvl.id, o.k).toLowerCase();
-      if (asNum !== null ? o.k === asNum : label.includes(needle)) {
-        if (!seen.has(o.k)) seen.set(o.k, []);
-        seen.get(o.k).push(o);
-      }
-    }
-    out.push(...ranked([...seen].map(([k, list]) => ({ kind: "objects", k, list, lvl }))));
-  }
+  const rank = ({ group }) => 2 * group.unseen + (group.name.toLowerCase() !== needle);
+  const found = (kind, levels) =>
+    levels
+      .flatMap((L) => groups(L).map((group) => ({ kind, lvl: L, group, kinds: matching(group) })))
+      .filter((r) => r.kinds.length)
+      .map((r) => ({ ...r, list: r.lvl.objects.filter((o) => r.kinds.includes(o.k)) }))
+      .sort((a, b) => rank(a) - rank(b));
+  if (lvl) out.push(...found("objects", [lvl]));
   // objects in other levels, so a search finds things off the current map too
-  const elsewhere = [];
-  for (const L of state.data.levels) {
-    if (L === lvl) continue;
-    const asNum = /^\d+$/.test(needle) ? Number(needle) : null;
-    for (const [k, n] of Object.entries(L.kinds)) {
-      const kk = Number(k);
-      const label = kindLabel(L.id, kk).toLowerCase();
-      if (asNum !== null ? kk === asNum : label.includes(needle)) {
-        elsewhere.push({ kind: "elsewhere", k: kk, n, lvl: L });
-      }
-    }
-  }
-  out.push(...ranked(elsewhere));
+  const others = state.data.levels.filter((L) => L !== lvl);
+  out.push(...found("elsewhere", others));
   return out.slice(0, 60);
 }
 
@@ -81,15 +68,15 @@ function render(list) {
       );
     } else if (r.kind === "objects") {
       row.append(
-        swatch(r.lvl, r.k),
-        el("span", null, kindLabel(r.lvl.id, r.k)),
+        swatch(r.group),
+        el("span", null, r.group.name),
         el("small", null, `${r.list.length} here`),
       );
     } else {
       row.append(
-        swatch(r.lvl, r.k),
-        el("span", null, `${kindLabel(r.lvl.id, r.k)}`),
-        el("small", null, `${r.n} in ${r.lvl.name}`),
+        swatch(r.group),
+        el("span", null, r.group.name),
+        el("small", null, `${r.list.length} in ${r.lvl.name}`),
       );
     }
     row.addEventListener("click", () => choose(i));
@@ -110,11 +97,9 @@ function choose(i) {
   } else {
     emit("select-level", r.lvl.id, () => {});
     setTimeout(() => {
-      const o = state.lvl.objects.find((x) => x.k === r.k);
-      if (o) {
-        emit("picked", o);
-        centreOn(o.x, o.y, Math.max(state.cam.z, 0.8));
-      }
+      const o = r.list[0];
+      emit("picked", o);
+      centreOn(o.x, o.y, Math.max(state.cam.z, 0.8));
     }, 0);
   }
   close();

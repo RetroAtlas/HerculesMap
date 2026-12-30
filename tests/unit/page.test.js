@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync, globSync, readFileSync } from "node:fs";
 import { dirname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
+import { groups, setAnnotations } from "../../public/js/data.js";
 
 const site = fileURLToPath(new URL("../../public/", import.meta.url));
 const read = (path) => readFileSync(join(site, path), "utf8");
@@ -78,6 +79,16 @@ test("every object stands on its level's picture, in one of its layers", () => {
   for (const { short, w, h, top, layers, objects } of levels)
     for (const { x, y, l } of objects)
       assert.ok(x >= 0 && x <= w && y >= top && y <= top + h && l < layers, `${short} ${x},${y}`);
+});
+
+test("the list has every kind a level places once, and a row for each name", () => {
+  setAnnotations(JSON.parse(read("annotations.json")));
+  for (const lvl of levels) {
+    const rows = groups(lvl);
+    const listed = rows.flatMap(({ kinds }) => kinds).toSorted((a, b) => a - b);
+    assert.deepEqual(listed, Object.keys(lvl.kinds).map(Number), lvl.short);
+    assert.equal(new Set(rows.map(({ name }) => name)).size, rows.length, lvl.short);
+  }
 });
 
 test("every curated kind is one the level places", () => {
