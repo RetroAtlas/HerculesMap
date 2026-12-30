@@ -166,13 +166,14 @@ setTileListener(() => {
 });
 
 function save() {
+  if (state.lvl) state.hiddenByLevel[state.lvl.short] = [...state.hiddenKinds];
   try {
     localStorage.setItem(
       STORE,
       JSON.stringify({
         show: state.show,
         hiddenLayers: [...state.hiddenLayers],
-        hiddenKinds: [...state.hiddenKinds],
+        hiddenByLevel: state.hiddenByLevel,
         sidebar: document.body.classList.contains("sidebar-open"),
       }),
     );
@@ -191,7 +192,7 @@ export function restore() {
   if (!s) return;
   Object.assign(state.show, s.show || {});
   state.hiddenLayers = new Set(s.hiddenLayers || []);
-  state.hiddenKinds = new Set(s.hiddenKinds || []);
+  state.hiddenByLevel = s.hiddenByLevel || {};
   if (s.sidebar === false) document.body.classList.remove("sidebar-open");
 }
 

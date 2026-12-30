@@ -18,6 +18,7 @@ What the disc holds, and what each reading of it rests on, is in [docs/level-for
   Results include kinds in other levels.
 - **Layers**, **object kinds**, the **invisible objects** and the **backdrop** toggle in the sidebar; shift-click a kind to isolate it.
   Kinds with the same name share a row.
+  What is hidden stays so on the next visit, kinds level by level.
 - The URL is a permalink: `#L5/9600/672/0.300` is level, centre, zoom.
   Back returns to the level opened before.
 - The minimap (bottom left) jumps the view; the tile grid overlay shows the game's own 64-pixel cells, as they lie in every other layer from 0 on.

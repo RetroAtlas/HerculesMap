@@ -5,7 +5,8 @@ export const state = {
   view: { w: 0, h: 0 },
   show: { objects: true, unseen: true, backdrop: true, grid: false, labels: false },
   hiddenLayers: new Set(),
-  hiddenKinds: new Set(),
+  hiddenKinds: new Set(), // of the level shown
+  hiddenByLevel: {},
   selected: null,
   hover: null,
 };

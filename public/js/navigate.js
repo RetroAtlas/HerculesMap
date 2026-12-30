@@ -13,7 +13,7 @@ export function selectLevel(id, keepView) {
     state.selected = null;
     state.hover = null;
     showDetail(null);
-    state.hiddenKinds = new Set();
+    state.hiddenKinds = new Set(state.hiddenByLevel[lvl.short]);
   }
   if (!keepView) {
     state.cam.z = Math.min(1, Math.max(0.06, state.view.w / Math.max(1, lvl.w)));
