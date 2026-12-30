@@ -17,6 +17,7 @@ function get(src) {
 }
 
 export const overview = (lvl) => get(`tiles/herc/${lvl.short}/ov.png`);
+export const backdrop = (lvl, n) => get(`tiles/herc/${lvl.short}/back${n}.png`);
 export const strip = (lvl, k) => get(`tiles/herc/${lvl.short}/${k}.png`);
 export const stripsFor = (lvl, x0, x1) => {
   const lo = Math.max(0, Math.floor(x0 / STRIP));

@@ -17,6 +17,8 @@ Its layers stand 128 units behind one another and the pieces reach from 128 unit
 
 The camera looks straight ahead, with no tilt, through a projection distance of 320, set at `0x800585c0`.
 The 1,000 at `0x80068b04` is the library's default and lasts until then.
+It stands 320 units before the player, 79 above and 30 to the right, and never above row 124 (`0x80073bf0` holds the place).
+So at the player's depth a pixel of the level is one of the screen, and the camera's own height falls on row 128 of its 240.
 
 **What hides what is a matter of the order things are painted in**, since the console has no depth buffer.
 The renderer gives every layer 64 slots of its list, puts a quad in one of them by its depth byte, which is 32 to 95, and the list is painted from its far end (`0x80045c1c`).
@@ -52,6 +54,27 @@ the flames and the shaft in Playroom, the spray of the waterfalls in Forest of C
 
 Only a colour with its top bit set is added, and any other in the same quad is solid.
 
+## The backdrop
+
+Behind the layers is one [picture](level-format.md#the-backdrop), which the game repeats sideways and moves more slowly than the level.
+Each level has code of its own for it, at `+4` of the level's record at `0x8006a93c`.
+With the camera at x and y the corner of the screen falls on this column and row of the picture, and what lies above or below the picture takes a flat colour:
+
+| Level | Column | Row | Above | Below |
+| --- | --- | --- | --- | --- |
+| Training Ground | x / 4 | (y - 592) / 3 | (63, 117, 188) | (127, 139, 71) |
+| Forest of Centaurs | x / 4 | y / 4 - 48 | (87, 171, 243) | (163, 167, 87) |
+| Visit to Thebes | x / 4 | (y - 592) / 5 | (161, 188, 187) | (17, 30, 57) |
+| Vortex of Souls | x / 8 | y / 4 - 64 | (0, 32, 0) | (0, 32, 0) |
+
+Hydra Battle's shows only through the two openings in the wall.
+Battle of Titans has three strips instead, each 512 pixels wide: the sky goes at a twelfth of the level's pace, a plain at a sixth and a hill at a third, and none moves up or down.
+Playroom's and Nessus Battle's pictures are on the disc, and nothing draws them.
+
+**Each Titan brings a sky of its own.**
+An object comes to life when the camera is 410 units short of it, and a Titan, one of kinds 20 to 23, then turns the backdrop's palette into another from the overlay, over 64 frames (`0x80041084`).
+The green and gold of the start goes to black and red with the first, comes back with the second, and gives way to orange with the third and to a dull green, in the rain, with the last.
+
 ## The arenas
 
 Hydra Battle and Medusa Battle are round, and the places of all their columns are bent.
@@ -77,10 +100,15 @@ There x runs from right to left, and a greater depth is nearer and moves a point
 
 An object's marker is moved with its depth as the artwork is, so it stands where the artwork of its layer does.
 
+The backdrop stands still.
+What a player can see of it, from the camera's highest place to the ground, is stretched over the same rows of the level, which makes it two to three times larger.
+In Battle of Titans it is as high as the level, and in Hydra Battle it is cut off at the foot of the wall.
+
 ### Where the map departs from the game
 
 - The map shows a level as one flat picture, which the game's camera never does.
 - Every piece has the colours a player sees who stands level with it, so nothing fades with distance.
+- The backdrop is a still picture, two to six times the game's size, and the skies of Battle of Titans lie side by side.
 - The arenas have no floor, and Medusa Battle no pillars.
 - Lit artwork keeps the in-between colours that the console rounds to 32 steps a channel.
 - Light with no artwork behind it is as solid as it is bright, since a picture cannot say "add this".

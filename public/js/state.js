@@ -3,7 +3,7 @@ export const state = {
   lvl: null,
   cam: { x: 0, y: 0, z: 0.25 },
   view: { w: 0, h: 0 },
-  show: { objects: true, grid: false, labels: false },
+  show: { objects: true, backdrop: true, grid: false, labels: false },
   hiddenLayers: new Set(),
   hiddenKinds: new Set(),
   selected: null,

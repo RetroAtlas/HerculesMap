@@ -187,6 +187,7 @@ export function restore() {
 
 for (const [id, key] of [
   ["showObjects", "objects"],
+  ["showBackdrop", "backdrop"],
   ["showGrid", "grid"],
   ["showLabels", "labels"],
 ]) {

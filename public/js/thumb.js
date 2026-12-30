@@ -1,5 +1,6 @@
 import { STRIP } from "./config.js";
 import { strip, overview, ready } from "./tiles.js";
+import { drawBackdrop } from "./backdrop.js";
 
 // A crop of the level artwork around a point, drawn from the strips already in
 // the tile cache. The game names none of its objects, so what an object sits on
@@ -13,6 +14,7 @@ export function drawThumb(canvas, lvl, x, y, span = 128, zoom = 1) {
   const scale = (w / span) * zoom;
   const x0 = x - w / 2 / scale;
   const y0 = y - h / 2 / scale;
+  drawBackdrop(ctx, lvl, -x0 * scale, -y0 * scale, scale);
 
   const ov = overview(lvl);
   let drew = false;

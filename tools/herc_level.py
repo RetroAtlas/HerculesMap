@@ -28,11 +28,12 @@ ATLAS_ROWS = ATLAS["h"]
 PAGE_TEXELS = 256
 PAGE_X0 = ATLAS["vram_x"] // 64
 
-FIELDS_1 = dict(atlas=0x14, atlas2=0x18, clut=0x1c, shade=0x20, r4=0x24, cells=0x28, tint=0x2c)
+FIELDS_1 = dict(atlas=0x14, atlas2=0x18, clut=0x1c, back_clut=0x20, r4=0x24, cells=0x28,
+                tint=0x2c)
 # ENGINE3's container carries one more pointer than ENGINE1's, so the run is
 # both shifted and longer; the uploads at 0x800390a4/0x800390dc/0x80039108 fix
-# the first four and the file ending exactly at shade+0x200 fixes the rest.
-FIELDS_3 = dict(atlas=0x18, atlas2=0x1c, clut=0x20, shade=0x24,
+# the first four and the file ending exactly at back_clut+0x200 fixes the rest.
+FIELDS_3 = dict(atlas=0x18, atlas2=0x1c, clut=0x20, back_clut=0x24,
                 r4=0x28, cells=0x2c, extra=0x30, tint=0x34)
 
 

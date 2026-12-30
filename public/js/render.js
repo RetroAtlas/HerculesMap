@@ -3,6 +3,7 @@ import { STRIP, TILE, kindColour } from "./config.js";
 import { state, sx, sy, wx, wy } from "./state.js";
 import { kindLabel } from "./data.js";
 import { overview, strip, stripsFor, ready } from "./tiles.js";
+import { drawBackdrop } from "./backdrop.js";
 
 const canvas = $("map");
 const ctx = canvas.getContext("2d", { alpha: false });
@@ -41,6 +42,7 @@ function paint() {
     x1 = wx(w),
     y0 = wy(0),
     y1 = wy(h);
+  drawBackdrop(ctx, lvl, sx(0), sy(0), state.cam.z);
   ctx.imageSmoothingEnabled = state.cam.z < 1;
 
   const ov = overview(lvl);
@@ -148,6 +150,7 @@ function drawMini(lvl) {
   }
   mctx.fillStyle = "#0d1015";
   mctx.fillRect(0, 0, w, h);
+  drawBackdrop(mctx, lvl, 0, -lvl.top * s, s);
   const ov = overview(lvl);
   if (ready(ov)) mctx.drawImage(ov, 0, 0, w, h);
   mctx.strokeStyle = "#e8c46a";

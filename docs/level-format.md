@@ -77,14 +77,14 @@ So the raw values of two neighbouring fields differ by four less than the size o
 | `0x14` | `0x18` | **atlas**, a raw slice of video memory | `0x60000` |
 | `0x18` | `0x1c` | **atlas2**, a second slice | varies; `0x1C000` is uploaded |
 | `0x1c` | `0x20` | **clut**, the palette bank | `0x3F00` |
-| `0x20` | `0x24` | **shade**, one palette of 256 | `0x200` |
+| `0x20` | `0x24` | **back_clut**, the [backdrop](#the-backdrop)'s palette of 256 | `0x200` |
 | `0x24` | `0x28` | geometry batches | varies |
 | `0x28` | `0x2c` | **cells**, the texture-cell catalogue | varies |
 | `0x2c` | `0x34` | the level's tint, three bytes and no pointer | 4 |
 
-The atlas and the bank have these sizes in all twelve levels, and the three `i1.a` files end exactly at `shade + 0x200`.
-`shade` falls short in one level, Medusa Battle, where the atlas begins 40 bytes into it.
-Nothing in the tile grids takes its art from the second slice.
+The atlas and the bank have these sizes in all twelve levels, and the three `i1.a` files end exactly at `back_clut + 0x200`.
+`back_clut` falls short in one level, Medusa Battle, which has no backdrop: the atlas begins 40 bytes into it.
+The second slice is the backdrop's art, and nothing in the tile grids draws from it.
 
 The word at `0x04` is the **resident** size.
 The loader at `0x80038fb0` makes room for `((resident >> 11) + 2) << 11` bytes, and the [tile grids](#the-tile-grid) lie past the resident part.
@@ -96,7 +96,7 @@ The upload routine names the destinations in video memory:
 | atlas | `x=384, y=0, w=384, h=512` |
 | atlas2 | `x=768, y=256, w=256, h=224` |
 | clut | `x=768, y=480, w=256, h=32` |
-| shade | a palette of 256 with CLUT id 30292 in ENGINE1, 39221 in ENGINE3 |
+| back_clut | one of 32 rows from `x=768, y=224` on, out of a pool (`0x80040980`) that knows it by the number 30292, or 39221 in ENGINE3 |
 
 ### Past the pointers
 
@@ -161,9 +161,7 @@ In Passageways Torment the rows fade evenly to black, row `k` keeping `1 - k/30`
 A cell's own CLUT field is added to that id and names only the column: it is 0 to 15 in every cell the grid pieces use.
 A four-bit cell takes the sixteen colours of its column.
 **An eight-bit cell takes the whole row as one palette of 256**, since the renderer treats both alike, and all 186 eight-bit quads have 0 in the field, the start of the row.
-Drawn so, Vortex of Souls is full of green shapes and Medusa Battle's arches are clean brick; drawn through `shade`, the first is black and the second is noise.
-
-What `shade` colours is not known.
+Drawn so, Vortex of Souls is full of green shapes and Medusa Battle's arches are clean brick; drawn through the backdrop's palette, the first is black and the second is noise.
 
 The bank's last 256 bytes are no palette: they are the bytes 0 to 255 in order, in every level.
 They land on the last row of the texture page at `x=768, y=256`, where a quad of [one flat colour](#geometry) finds them.
@@ -175,6 +173,22 @@ The catalogue is twelve bytes a cell, the UV half of a textured quad as the cons
 ```
 u0 v0 clut(u16)      u1 v1 tpage(u16)      u2 v2 u3 v3
 ```
+
+### The backdrop
+
+The picture [behind a level](drawing.md#the-backdrop) has a table of its own, the last that the pointers [past the fixed ones](#past-the-pointers) name:
+`s16 width, s16 height` in tiles of 16 pixels, then a `u16` for each tile, row by row.
+
+| Bits | Meaning |
+| --- | --- |
+| 0, 1 | u and v go at half pace, so that 8 texels fill the 16 pixels |
+| 3 to 7 | u |
+| 8 | the texture page, at `x=768` or at `x=896`, both from `y=256` |
+| 11 to 15 | v |
+
+The art is the second slice, read at eight bits and in the colours of `back_clut`.
+The pictures are 12 to 32 tiles wide and 13 to 24 high.
+Medusa Battle's table is empty, and Battle of Titans' has two tiles and is not used, since that level draws strips.
 
 ## Geometry
 

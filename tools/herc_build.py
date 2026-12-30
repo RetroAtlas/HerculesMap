@@ -19,6 +19,7 @@ from functools import lru_cache
 from math import ceil, floor
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from herc_backdrop import palettes, picture, stand
 from herc_disc import open_disc
 from herc_level import Level, NAMES, ENGINE
 from herc_world import World
@@ -78,6 +79,18 @@ def draw_strip(level, k, top, h, out):
     return shrink(rgba, STRIP, h, OVERVIEW_STEP)
 
 
+def draw_backdrop(w, out):
+    """Write the picture behind a level in each of its palettes, and say where it stands."""
+    place = stand(w.lv.index)
+    if not place:
+        return None
+    found, turns = palettes(w)
+    for n, palette in enumerate(found):
+        width, h, rgba = picture(w.lv, palette)
+        write_image(os.path.join(folder(out, w.lv.index), f"back{n}.png"), width, h, rgba)
+    return dict(h=h, turns=turns, **place._asdict())
+
+
 def finish_level(w, top, h, small, out):
     """Join the shrunk strips for the zoomed-out view, and describe the level."""
     lv = w.lv
@@ -94,6 +107,7 @@ def finish_level(w, top, h, small, out):
     return dict(
         id=lv.index, short=f"L{lv.index}", name=lv.name, w=w.w, h=h, top=top,
         layers=w.layers, strips=len(small), ov=OVERVIEW_STEP,
+        back=draw_backdrop(w, out),
         objects=objects, kinds={str(k): n for k, n in sorted(kinds.items())},
     )
 

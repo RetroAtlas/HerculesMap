@@ -13,8 +13,9 @@ from herc_disc import open_disc
 from herc_level import (Level, ATLAS, ATLAS2, CLUTS, ATLAS_ROWS, ATLAS_TEXELS, PAGE_TEXELS,
                         PAGE_X0)
 from png import write_png
-from vram import Vram, rgba
+from vram import VRAM_W, Vram, rgba
 
+DEEP = 0x80                            # a texture page read at eight bits a texel
 CLUT_COLS = 16                         # the bank is 256 halfwords wide, so 16 palettes per row
 # A column is one palette and a row is a shade level: the renderer picks its
 # palette as 30768 + (shade << 6), which walks down rows at a fixed column, and
@@ -48,6 +49,14 @@ def video_memory(lv):
         # a file can end before the second slice does
         v.blit(r["vram_x"], r["vram_y"], r["w"], r["h"], lv.data[at:at + size].ljust(size, b"\0"))
     return v
+
+
+def page_texels(vram, page):
+    """The 256 by 256 colour numbers of a texture page, a byte to each."""
+    left, top = (page & 15) * 64, (page >> 4 & 1) * 256
+    size = 256 if page & DEEP else 128
+    got = b"".join(vram.buf[(y * VRAM_W + left) * 2:][:size] for y in range(top, top + 256))
+    return got if page & DEEP else b"".join(bytes((b & 15, b >> 4)) for b in got)
 
 
 def catalogue(lv):

@@ -17,20 +17,19 @@ from math import ceil
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from herc_disc import open_disc
 from herc_level import Level
-from herc_art import bank_row, video_memory, CLUT_COLS
+from herc_art import CLUT_COLS, DEEP, bank_row, page_texels, video_memory
 from herc_engine import shade_at_player
 from herc_light import UNCHANGED, Light
 from herc_map import TILE, a1_entries, parse_piece
 from herc_mesh import read_cell
 from herc_world import LAYER_DEPTH, TURN, World
 from png import write_png
-from vram import VRAM_W, rgba
+from vram import rgba
 
 # There is no depth buffer: the game sorts its quads into slots, this many to a
 # layer, and paints them from the furthest slot to the nearest.
 SLOTS = 64
 
-DEEP = 0x80                            # a texture page read at eight bits a texel
 NUMBERS_PAGE, NUMBERS_ROW = 0x9C, 255  # where video memory holds 0 to 255 in order
 
 Shape = namedtuple("Shape", "x0 y0 x1 y1 points uvs texels colours lit")
@@ -127,15 +126,8 @@ class Painter:
                      self.colours(None if page & DEEP else clut, ramp, quad.glow), lit)
 
     def texels(self, page):
-        """The 256 by 256 colour numbers of a texture page, a byte to each."""
         if page not in self.pages:
-            left, top = (page & 15) * 64, (page >> 4 & 1) * 256
-            size = 256 if page & DEEP else 128
-            got = b"".join(self.vram.buf[(y * VRAM_W + left) * 2:][:size]
-                           for y in range(top, top + 256))
-            if not page & DEEP:
-                got = b"".join(bytes((b & 15, b >> 4)) for b in got)
-            self.pages[page] = got
+            self.pages[page] = page_texels(self.vram, page)
         return self.pages[page]
 
     def colours(self, clut, ramp, glow):

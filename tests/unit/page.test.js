@@ -65,9 +65,12 @@ test("no address stands whole in the source, out of reach of scrapers", () => {
 const { levels } = JSON.parse(read("map_data_herc.json"));
 
 test("every level's artwork is served, and no other picture", () => {
-  const pictures = levels.flatMap(({ short, strips }) =>
-    ["ov", ...Array(strips).keys()].map((name) => join("tiles", "herc", short, `${name}.png`)),
-  );
+  const pictures = levels.flatMap(({ short, strips, back }) => {
+    const skies = back ? new Set([0, ...back.turns.map(([, n]) => n)]) : [];
+    return ["ov", ...Array(strips).keys(), ...[...skies].map((n) => `back${n}`)].map((name) =>
+      join("tiles", "herc", short, `${name}.png`),
+    );
+  });
   assert.deepEqual(globSync("tiles/**/*.*", { cwd: site }).toSorted(), pictures.toSorted());
 });
 

@@ -16,7 +16,7 @@ What the disc holds, and what each reading of it rests on, is in [docs/level-for
   `Esc` clears.
 - **Search** with `/` or the box: an object kind by number or curated name, a level by name, or a bare `x,y` to jump to a coordinate.
   Results include kinds in other levels.
-- **Layers** and **object kinds** toggle in the sidebar; shift-click a kind to isolate it.
+- **Layers**, **object kinds** and the **backdrop** toggle in the sidebar; shift-click a kind to isolate it.
 - The URL is a permalink: `#L5/9600/672/0.300` is level, centre, zoom.
 - The minimap (bottom left) jumps the view; the tile grid overlay shows the game's own 64-pixel cells.
 
@@ -48,7 +48,7 @@ python3 tools/herc_build.py
 
 That writes `public/tiles/herc/L<n>/*.png` and `public/map_data_herc.json`.
 Both are generated **and committed**: regenerate them rather than hand-editing.
-With `oxipng` on PATH to compress the images, a full rebuild takes about a minute on sixteen cores and writes about 16 MB.
+With `oxipng` on PATH to compress the images, a full rebuild takes about a minute on sixteen cores and writes about 17 MB.
 
 To serve the viewer locally:
 
@@ -73,6 +73,7 @@ Dependency-free Python 3, standard library only.
 | `herc_map.py` | the tile grid and its pieces |
 | `herc_light.py` | the light on a cell |
 | `herc_world.py` | a whole level: sections, size, objects |
+| `herc_backdrop.py` | the picture behind a level, and where the map puts it |
 | `herc_render.py` | the rasteriser the build uses, which also draws any window of a level |
 | `herc_build.py` | image strips + `map_data_herc.json` |
 | `herc_kinds.py` | per-kind contact sheets, for naming objects |
