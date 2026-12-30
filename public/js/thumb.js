@@ -24,7 +24,7 @@ export function drawThumb(canvas, lvl, x, y, span = 128, zoom = 1) {
     ctx.drawImage(
       img,
       (k * STRIP - x0) * scale,
-      -y0 * scale,
+      (lvl.top - y0) * scale,
       img.naturalWidth * scale,
       img.naturalHeight * scale,
     );
@@ -32,7 +32,7 @@ export function drawThumb(canvas, lvl, x, y, span = 128, zoom = 1) {
   }
   if (!drew && ready(ov)) {
     ctx.imageSmoothingEnabled = true;
-    ctx.drawImage(ov, -x0 * scale, -y0 * scale, lvl.w * scale, lvl.h * scale);
+    ctx.drawImage(ov, -x0 * scale, (lvl.top - y0) * scale, lvl.w * scale, lvl.h * scale);
   }
   return drew;
 }

@@ -10,11 +10,13 @@ generated and committed; regenerate them from the disc rather than editing.
 import argparse
 import json
 import os
+import shutil
 import sys
 import time
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
 from functools import lru_cache
+from math import ceil, floor
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from herc_disc import open_disc
@@ -61,29 +63,36 @@ def painter(level):
     return Painter(World(Level(open_disc(), level)))
 
 
-def draw_strip(level, k, out):
-    """Draw and write one strip of a level, and return it shrunk for the overview."""
+def rows(level):
+    """The first row of a level's picture and its height, in whole steps of the overview."""
     p = painter(level)
-    rgba = p.window(k * STRIP, 0, STRIP, p.world.h)
-    write_image(os.path.join(folder(out, level), f"{k}.png"), STRIP, p.world.h, rgba)
-    return shrink(rgba, STRIP, p.world.h, OVERVIEW_STEP)
+    ys = [*p.rows(), *(p.world.place(o["x"], o["y"], o["z"])[1] for o in p.world.objects)]
+    top, end = floor(min(ys) / OVERVIEW_STEP), ceil(max(ys) / OVERVIEW_STEP)
+    return top * OVERVIEW_STEP, (end - top) * OVERVIEW_STEP
 
 
-def finish_level(w, small, out):
+def draw_strip(level, k, top, h, out):
+    """Draw and write one strip of a level, and return it shrunk for the overview."""
+    rgba = painter(level).window(k * STRIP, top, STRIP, h)
+    write_image(os.path.join(folder(out, level), f"{k}.png"), STRIP, h, rgba)
+    return shrink(rgba, STRIP, h, OVERVIEW_STEP)
+
+
+def finish_level(w, top, h, small, out):
     """Join the shrunk strips for the zoomed-out view, and describe the level."""
     lv = w.lv
-    ow, oh = w.w // OVERVIEW_STEP, w.h // OVERVIEW_STEP
+    ow, oh = w.w // OVERVIEW_STEP, h // OVERVIEW_STEP
     write_image(os.path.join(folder(out, lv.index), "ov.png"), ow, oh,
                 beside(small, STRIP // OVERVIEW_STEP, oh, ow))
     objects = []
     for o in w.objects:
         x, y = w.place(o["x"], o["y"], o["z"])
-        objects.append(dict(x=x, y=round(y), l=o["layer"], k=o["kind"]))
+        objects.append(dict(x=x, y=round(y), c=w.cell(o), l=o["layer"], k=o["kind"]))
     kinds = Counter(o["k"] for o in objects)
-    print(f"  L{lv.index} {lv.name}: {w.w}x{w.h}, {len(small)} strips, "
+    print(f"  L{lv.index} {lv.name}: {w.w}x{h} from row {top}, {len(small)} strips, "
           f"{len(objects)} objects, {len(kinds)} kinds")
     return dict(
-        id=lv.index, short=f"L{lv.index}", name=lv.name, w=w.w, h=w.h,
+        id=lv.index, short=f"L{lv.index}", name=lv.name, w=w.w, h=h, top=top,
         layers=w.layers, strips=len(small), ov=OVERVIEW_STEP,
         objects=objects, kinds={str(k): n for k, n in sorted(kinds.items())},
     )
@@ -111,10 +120,13 @@ def main():
                 skipped.append(i)
                 continue
             w = World(lv)
-            os.makedirs(folder(a.out, i), exist_ok=True)
-            jobs.append((w, [pool.submit(draw_strip, i, k, a.out)
-                             for k in range(-(-w.w // STRIP))]))
-        levels = [finish_level(w, [s.result() for s in strips], a.out) for w, strips in jobs]
+            top, h = rows(i)
+            shutil.rmtree(folder(a.out, i), ignore_errors=True)
+            os.makedirs(folder(a.out, i))
+            jobs.append((w, top, h, [pool.submit(draw_strip, i, k, top, h, a.out)
+                                     for k in range(-(-w.w // STRIP))]))
+        levels = [finish_level(w, top, h, [s.result() for s in strips], a.out)
+                  for w, top, h, strips in jobs]
     if skipped:
         print("  skipped (ENGINE3, geometry not decoded):",
               ", ".join(f"L{i} {NAMES[i]}" for i in skipped))

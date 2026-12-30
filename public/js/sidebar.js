@@ -108,7 +108,7 @@ export function showDetail(o) {
   const rows = [
     ["Kind", String(o.k)],
     ["Position", `${o.x}, ${o.y}`],
-    ["Cell", `${Math.floor(o.x / 64)}, ${Math.floor(o.y / 64)}`],
+    ["Cell", o.c.join(", ")],
     ["Layer", String(o.l)],
     ["Level", lvl.name],
   ];

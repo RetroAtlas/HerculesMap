@@ -18,7 +18,7 @@ export function clampCam() {
   const mx = state.view.w / state.cam.z / 2;
   const my = state.view.h / state.cam.z / 2;
   state.cam.x = Math.min(lvl.w + mx, Math.max(-mx, state.cam.x));
-  state.cam.y = Math.min(lvl.h + my, Math.max(-my, state.cam.y));
+  state.cam.y = Math.min(lvl.top + lvl.h + my, Math.max(lvl.top - my, state.cam.y));
 }
 
 export function zoomAt(px, py, factor) {
@@ -160,7 +160,7 @@ $("mini").addEventListener("pointerdown", (e) => {
   const c = $("miniCanvas");
   const r = c.getBoundingClientRect();
   const s = Number(c.dataset.scale) || 1;
-  centreOn((e.clientX - r.left) / s, (e.clientY - r.top) / s);
+  centreOn((e.clientX - r.left) / s, (e.clientY - r.top) / s + state.lvl.top);
 });
 
 addEventListener("keydown", (e) => {

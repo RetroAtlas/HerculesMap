@@ -18,7 +18,7 @@ export function selectLevel(id, keepView) {
   if (!keepView) {
     state.cam.z = Math.min(1, Math.max(0.06, state.view.w / Math.max(1, lvl.w)));
     state.cam.x = lvl.w / 2;
-    state.cam.y = lvl.h / 2;
+    state.cam.y = lvl.top + lvl.h / 2;
   }
   clampCam();
   markLevel(id);
@@ -48,7 +48,7 @@ export function applyHash() {
     if (m[4]) state.cam.z = Number(m[4]);
   } else {
     state.cam.x = state.lvl.w / 2;
-    state.cam.y = state.lvl.h / 2;
+    state.cam.y = state.lvl.top + state.lvl.h / 2;
     state.cam.z = Math.min(1, state.view.w / Math.max(1, state.lvl.w));
   }
   clampCam();

@@ -43,6 +43,10 @@ class World:
             out.append(dict(x=x, y=y, z=z, layer=layer, kind=number))
         return out
 
+    def cell(self, o):
+        """The column and row an object stands in."""
+        return o["x"] // TILE, (o["y"] + TILE // 2) // TILE
+
     def place(self, x, y, z):
         """Where a point of the level stands on the map.
 

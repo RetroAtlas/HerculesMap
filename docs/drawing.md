@@ -70,6 +70,7 @@ The floors and the pillars of Medusa Battle are in no cell, and other code draws
 `tools/herc_render.py` keeps that order, the rule about sides and the light, but not the camera.
 It looks along parallel lines, from the front and a little above, and moves a point up by a quarter of its depth, 32 pixels for a layer.
 A place is then where its numbers say all along the level, and a floor still shows its surface.
+The picture runs from the first row that artwork or a marker reaches to the last, and in five levels it begins above the grid's own first row.
 
 It unrolls an arena into one turn of wall as it looks from the middle.
 There x runs from right to left, and a greater depth is nearer and moves a point down.
@@ -83,4 +84,3 @@ An object's marker is moved with its depth as the artwork is, so it stands where
 - The arenas have no floor, and Medusa Battle no pillars.
 - Lit artwork keeps the in-between colours that the console rounds to 32 steps a channel.
 - Light with no artwork behind it is as solid as it is bright, since a picture cannot say "add this".
-- What rises above a level's first row is cut off: up to 292 pixels of treetops in Forest of Centaurs, and less in three other levels.

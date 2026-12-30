@@ -77,6 +77,10 @@ class Painter:
         self.light = Light(world.lv)
         self.shapes = self._shapes()
 
+    def rows(self):
+        """The first row of the map the artwork reaches and the one after its last."""
+        return min(s.y0 for s in self.shapes), max(s.y1 for s in self.shapes)
+
     def _shapes(self):
         """Every quad that faces the map, furthest first."""
         lv, ring = self.world.lv, self.world.ring

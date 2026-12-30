@@ -50,7 +50,7 @@ function paint() {
   // in view is still decoding: panning then shows something blurry rather than
   // a hole, and nothing blurry survives once the strips arrive.
   if (ready(ov) && (!detail || want.some((k) => !ready(strip(lvl, k))))) {
-    ctx.drawImage(ov, sx(0), sy(0), lvl.w * state.cam.z, lvl.h * state.cam.z);
+    ctx.drawImage(ov, sx(0), sy(lvl.top), lvl.w * state.cam.z, lvl.h * state.cam.z);
   }
   for (const k of want) {
     const img = strip(lvl, k);
@@ -58,7 +58,7 @@ function paint() {
     ctx.drawImage(
       img,
       sx(k * STRIP),
-      sy(0),
+      sy(lvl.top),
       img.naturalWidth * state.cam.z,
       img.naturalHeight * state.cam.z,
     );
@@ -92,7 +92,7 @@ function bounds(lvl) {
   ctx.save();
   ctx.strokeStyle = "rgba(232,196,106,.35)";
   ctx.lineWidth = 1;
-  ctx.strokeRect(sx(0) + 0.5, sy(0) + 0.5, lvl.w * state.cam.z, lvl.h * state.cam.z);
+  ctx.strokeRect(sx(0) + 0.5, sy(lvl.top) + 0.5, lvl.w * state.cam.z, lvl.h * state.cam.z);
   ctx.restore();
 }
 
@@ -154,7 +154,9 @@ function drawMini(lvl) {
   mctx.lineWidth = 1;
   const vw = (state.view.w / state.cam.z) * s,
     vh = (state.view.h / state.cam.z) * s;
-  mctx.strokeRect(wx(0) * s + 0.5, wy(0) * s + 0.5, Math.max(2, vw), Math.max(2, vh));
+  const vx = wx(0) * s,
+    vy = (wy(0) - lvl.top) * s;
+  mctx.strokeRect(vx + 0.5, vy + 0.5, Math.max(2, vw), Math.max(2, vh));
   mini.dataset.scale = s;
 }
 

@@ -62,13 +62,24 @@ test("no address stands whole in the source, out of reach of scrapers", () => {
     assert.doesNotMatch(read(path), /[\w.+-]+@[\w-]+\.[a-z]{2,}/i, path);
 });
 
-test("every level's artwork is served, and every curated kind is one the level places", () => {
-  const { levels } = JSON.parse(read("map_data_herc.json"));
+const { levels } = JSON.parse(read("map_data_herc.json"));
+
+test("every level's artwork is served, and no other picture", () => {
+  const pictures = levels.flatMap(({ short, strips }) =>
+    ["ov", ...Array(strips).keys()].map((name) => join("tiles", "herc", short, `${name}.png`)),
+  );
+  assert.deepEqual(globSync("tiles/**/*.*", { cwd: site }).toSorted(), pictures.toSorted());
+});
+
+test("every object stands on its level's picture, in one of its layers", () => {
+  for (const { short, w, h, top, layers, objects } of levels)
+    for (const { x, y, l } of objects)
+      assert.ok(x >= 0 && x <= w && y >= top && y <= top + h && l < layers, `${short} ${x},${y}`);
+});
+
+test("every curated kind is one the level places", () => {
   const { kinds } = JSON.parse(read("annotations.json"));
-  for (const { short, strips, kinds: placed } of levels) {
-    for (const name of ["ov", ...Array(strips).keys()])
-      assert.ok(existsSync(join(site, `tiles/herc/${short}/${name}.png`)), `${short}/${name}`);
+  for (const { short, kinds: placed } of levels)
     for (const kind of Object.keys(kinds[short] ?? {}))
       assert.ok(kind in placed, `${short} ${kind}`);
-  }
 });
