@@ -6,9 +6,10 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from herc_disc import open_disc
 from herc_level import Level
-from herc_map import TILE, columns, layer_header
+from herc_map import TILE, bends, columns, layer_header
 
 LAYER_DEPTH = 128             # from one layer to the next, in level pixels
+TURN = 4096                   # once around an arena, in the same
 
 
 class World:
@@ -18,7 +19,8 @@ class World:
          self.height_cells, self.nobjects, back) = layer_header(lv)
         self.columns = columns(lv)
         self.objects = self._objects(lv.ptrs[0], back)
-        self.w = self.width_cells * TILE
+        self.ring = bends(lv)
+        self.w = TURN if self.ring else self.width_cells * TILE
         self.h = self.height_cells * TILE
 
     def _objects(self, p0, back):

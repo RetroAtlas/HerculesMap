@@ -52,16 +52,33 @@ the flames and the shaft in Playroom, the spray of the waterfalls in Forest of C
 
 Only a colour with its top bit set is added, and any other in the same quad is solid.
 
+## The arenas
+
+Hydra Battle and Medusa Battle are round, and the places of all their columns are bent.
+A vertex of such a cell stands `652 - z` from the level's middle, z counting the layer's depth, and x is the way round, 4,096 to a turn (`0x80047048`).
+So 64 columns make the ring, 2 to 65, and the 16 others hold only pieces without a mesh.
+
+A piece of type 1 is drawn twice as wide and as high and covers two columns and two rows: its x becomes `2 * (64 - x)` and its y `2 * y + 32`.
+
+The camera stands outside the ring.
+The near wall faces away from it and is not drawn, so what shows is the inside of the far one, half a turn from the player.
+
+The floors and the pillars of Medusa Battle are in no cell, and other code draws them.
+
 ## The map's own view
 
 `tools/herc_render.py` keeps that order, the rule about sides and the light, but not the camera.
 It looks along parallel lines, from the front and a little above, and moves a point up by a quarter of its depth, 32 pixels for a layer.
 A place is then where its numbers say all along the level, and a floor still shows its surface.
 
+It unrolls an arena into one turn of wall as it looks from the middle.
+There x runs from right to left, and a greater depth is nearer and moves a point down.
+
 ### Where the map departs from the game
 
 - The map shows a level as one flat picture, which the game's camera never does.
 - Every piece has the colours a player sees who stands level with it, so nothing fades with distance.
+- The arenas have no floor, and Medusa Battle no pillars.
 - Lit artwork keeps the in-between colours that the console rounds to 32 steps a channel.
 - Light with no artwork behind it is as solid as it is bright, since a picture cannot say "add this".
 - What rises above a level's first row is cut off: up to 292 pixels of treetops in Forest of Centaurs, and less in three other levels.

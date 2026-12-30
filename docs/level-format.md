@@ -199,7 +199,8 @@ Bit 6 is set in most quads and not read, and the other five never are.
 ### Grid pieces
 
 The low halfword of an `a1` entry, times four, is an offset from the entry to a small mesh, a piece:
-a four-byte header (`s16`, a `u8` count of vertices, a `u8` count of quads), the vertices, one word of padding and the quads.
+a four-byte header (`s16` type, a `u8` count of vertices, a `u8` count of quads), the vertices, one word of padding and the quads.
+The renderer reads the type only in [the arenas](drawing.md#the-arenas).
 Every one of the 3,179 pieces is exactly `8 + 4 * vertices + 8 * quads` bytes long, and all of them lie between the header's arrays and the catalogue.
 
 ### Batches

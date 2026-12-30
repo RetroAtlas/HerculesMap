@@ -45,6 +45,12 @@ def columns(lv):
     return out
 
 
+def bends(lv):
+    """Whether the level's columns stand in a ring, as an arena's do."""
+    return any(struct.unpack_from("<I", lv.data, at + 12)[0] >> 30
+               for at in range(lv.places, lv.attributes, 16))
+
+
 def a1_entries(lv):
     a1 = [x for x in lv.arrays() if x[0] == "a1"][0]
     _, a, _, n = a1
@@ -66,10 +72,13 @@ GLOW = 0x20
 # says where in its layer the quad is painted.
 Quad = namedtuple("Quad", "corners cell colour depth glow")
 
+# `double` marks one that covers two columns and two rows of an arena's wall.
+Piece = namedtuple("Piece", "double verts quads")
+
 
 def parse_piece(lv, at):
     """A grid mesh: 4-byte header, nverts vertex words, a pad word, nquads quads."""
-    nv, nq = lv.data[at + 2], lv.data[at + 3]
+    kind, nv, nq = struct.unpack_from("<hBB", lv.data, at)
     if not nv or nv > 64:
         return None
     vs = struct.unpack_from(f"<{nv}I", lv.data, at + 4)
@@ -89,4 +98,4 @@ def parse_piece(lv, at):
             return None
         wears = (None, cell) if flags & FLAT else (cell // CELL, None)
         quads.append(Quad(v, *wears, depth, bool(flags & GLOW)))
-    return [vertex(w) for w in vs], quads
+    return Piece(kind == 1, [vertex(w) for w in vs], quads)

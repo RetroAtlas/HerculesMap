@@ -5,6 +5,7 @@
 The game looks into its levels in perspective. The map looks at one along
 parallel lines, from the front and a little above, so that a place is where its
 numbers say wherever it stands along the level, and a floor keeps its surface.
+An arena is a round wall, which the map unrolls as it looks from the middle.
 """
 import argparse
 import os
@@ -21,7 +22,7 @@ from herc_engine import shade_at_player
 from herc_light import UNCHANGED, Light
 from herc_map import TILE, a1_entries, parse_piece
 from herc_mesh import read_cell
-from herc_world import LAYER_DEPTH, World
+from herc_world import LAYER_DEPTH, TURN, World
 from png import write_png
 from vram import VRAM_W, rgba
 
@@ -81,35 +82,47 @@ class Painter:
         self.shapes = self._shapes()
 
     def place(self, x, y, z):
-        """Where a point of the level stands on the map."""
+        """Where a point of the level stands on the map.
+
+        From the middle of an arena its places run right to left, and what has the
+        greater depth is nearer.
+        """
+        if self.world.ring:
+            return TURN - x, y + z * self.shear
         return x, y - z * self.shear
 
     def _shapes(self):
         """Every quad that faces the map, furthest first."""
-        lv = self.world.lv
+        lv, ring = self.world.lv, self.world.ring
         entries = a1_entries(lv)
         pieces, out = {}, []
         for layer, col, row, cell in self.world.cells():
+            if ring:
+                col %= TURN // TILE
             idx, straight = (cell >> 1) & 0x3FF, cell & 1
             if idx not in pieces:
                 pieces[idx] = parse_piece(lv, entries[idx - 1])
-            if not pieces[idx]:
+            piece = pieces[idx]
+            if not piece:
                 continue
-            verts, quads = pieces[idx]
+            verts = piece.verts
             if not straight:
                 verts = [(TILE - x, y, z) for x, y, z in verts]
+            if ring and piece.double:
+                verts = [(2 * x, 2 * y + TILE // 2, z) for x, y, z in verts]
             points = [self.place(col * TILE + x, row * TILE + y, layer * LAYER_DEPTH + z)
                       for x, y, z in verts]
             ramp, lit = self.light.on(cell, verts)
-            for q in quads:
+            for q in piece.quads:
                 p = [points[i] for i in q.corners]
                 turn = ((p[1][0] - p[0][0]) * (p[2][1] - p[0][1])
                         - (p[2][0] - p[0][0]) * (p[1][1] - p[0][1]))
                 if turn > 0 if straight else turn < 0:
                     continue
                 # in one slot the quad added last goes down first
-                out.append(((-(layer * SLOTS + q.depth), -len(out)),
-                            self._shape(p, q, ramp, [lit[i] for i in q.corners])))
+                slot = (layer if ring else -layer) * SLOTS - q.depth
+                shape = self._shape(p, q, ramp, [lit[i] for i in q.corners])
+                out.append(((slot, -len(out)), shape))
         return [shape for _, shape in sorted(out, key=lambda s: s[0])]
 
     def _shape(self, points, quad, ramp, lit):
