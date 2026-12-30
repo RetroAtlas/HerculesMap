@@ -310,4 +310,4 @@ They are not meshes either: 0.6 to 7.7% of a bank's words read as vertices, wher
 
 ## Where the map departs from this
 
-- Quads of one flat colour are left out.
+- The map shows a level as one flat picture, which the game's camera never does: [Depth](#depth) says how a point is placed.

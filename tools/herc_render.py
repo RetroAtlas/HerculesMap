@@ -58,15 +58,17 @@ class Painter:
         if parsed:
             verts, quads = parsed
             shapes = []
-            for vidx, ci in quads:
-                cd = read_cell(self.lv, ci)
-                if cd["clut"] >= CLUT_COLS:
+            for q in quads:
+                pts = [self.project(verts[i], flip) for i in q.corners]
+                if q.cell is None:
+                    # one texel of eight-bit art, stretched over the quad
+                    shapes.append((pts, dict(clut=0, corners=((0, 0),) * 4),
+                                   (bytes([q.colour]), 1, 1, 0, 0, 1)))
                     continue
+                cd = read_cell(self.lv, q.cell)
                 src = self.source(cd["tpage"])
-                if src is None:
-                    continue
-                pts = [self.project(verts[i], flip) for i in vidx]
-                shapes.append((pts, cd, src))
+                if cd["clut"] < CLUT_COLS and src:
+                    shapes.append((pts, cd, src))
             if shapes:
                 xs = [p[0] for sh in shapes for p in sh[0]]
                 ys = [p[1] for sh in shapes for p in sh[0]]

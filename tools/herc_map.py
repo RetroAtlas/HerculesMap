@@ -11,6 +11,7 @@ stored where bit 0 of the cell is set, and is mirrored where it is clear.
 import os
 import struct
 import sys
+from collections import namedtuple
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from herc_mesh import is_vertex, vertex, CELL
@@ -57,7 +58,10 @@ def a1_entries(lv):
 
 # Bit 7 of a quad's flag byte marks one flat colour: its second word is an index
 # into the palette row rather than a catalogue offset.
-UNTEXTURED = 0x80
+FLAT = 0x80
+
+# `corners` are vertex numbers, and one of `cell` and `colour` is None.
+Quad = namedtuple("Quad", "corners cell colour")
 
 
 def parse_piece(lv, at):
@@ -77,9 +81,10 @@ def parse_piece(lv, at):
         v = [(idx >> (6 * m)) & 63 for m in range(4)]
         if max(v) >= nv:
             return None
-        if (idx >> 24) & UNTEXTURED:
+        if (idx >> 24) & FLAT:
+            quads.append(Quad(v, None, cell))
             continue
         if cell % CELL:
             return None
-        quads.append((v, cell // CELL))
+        quads.append(Quad(v, cell // CELL, None))
     return [vertex(w) for w in vs], quads
