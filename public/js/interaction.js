@@ -1,4 +1,4 @@
-import { $, emit } from "./dom.js";
+import { $, emit, pageKey } from "./dom.js";
 import { MIN_Z, MAX_Z } from "./config.js";
 import { state, sx, sy, wx, wy } from "./state.js";
 import { draw, visibleObjects } from "./render.js";
@@ -164,7 +164,7 @@ $("mini").addEventListener("pointerdown", (e) => {
 });
 
 addEventListener("keydown", (e) => {
-  if (e.target.matches("input, textarea")) return;
+  if (!pageKey(e)) return;
   const step = 120 / state.cam.z;
   const k = e.key;
   if (k === "ArrowLeft") state.cam.x -= step;

@@ -1,4 +1,4 @@
-import { $, el, emit } from "./dom.js";
+import { $, el, emit, pageKey } from "./dom.js";
 import { state } from "./state.js";
 import { answers, groups } from "./data.js";
 import { uncoverMap } from "./sidebar.js";
@@ -143,7 +143,7 @@ addEventListener("pointerdown", (e) => {
   if (!box.contains(e.target) && e.target !== input) close();
 });
 addEventListener("keydown", (e) => {
-  if (e.key === "/" && !e.target.matches("input, textarea")) {
+  if (e.key === "/" && pageKey(e)) {
     e.preventDefault();
     input.focus();
     input.select();
