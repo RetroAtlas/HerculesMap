@@ -83,9 +83,8 @@ def finish_level(w, small, out):
     print(f"  L{lv.index} {lv.name}: {w.w}x{w.h}, {len(small)} strips, "
           f"{len(objects)} objects, {len(kinds)} kinds")
     return dict(
-        id=lv.index, short=f"L{lv.index}", name=lv.name, engine=lv.engine,
-        w=w.w, h=w.h, cellsW=w.width_cells, cellsH=w.height_cells,
-        layers=w.layers, sections=w.sections, strips=len(small), ov=OVERVIEW_STEP,
+        id=lv.index, short=f"L{lv.index}", name=lv.name, w=w.w, h=w.h,
+        layers=w.layers, strips=len(small), ov=OVERVIEW_STEP,
         objects=objects, kinds={str(k): n for k, n in sorted(kinds.items())},
     )
 
