@@ -15,7 +15,10 @@ export function buildLevels() {
     const b = el("button", "lvl");
     b.setAttribute("role", "listitem");
     b.append(el("span", null, lvl.name), el("small", null, `${lvl.objects.length}`));
-    b.addEventListener("click", () => emit("select-level", lvl.id));
+    b.addEventListener("click", () => {
+      uncoverMap();
+      emit("select-level", lvl.id);
+    });
     b.dataset.lvl = lvl.id;
     box.append(b);
   }
@@ -206,11 +209,22 @@ for (const [id, key] of [
   });
 }
 
-$("menuBtn").addEventListener("click", () => {
-  const open = document.body.classList.toggle("sidebar-open");
+export const coversMap = () => matchMedia("(max-width: 720px)").matches;
+
+function showSidebar(open) {
+  document.body.classList.toggle("sidebar-open", open);
   $("menuBtn").setAttribute("aria-expanded", String(open));
-  save();
   emit("resize-needed");
+}
+
+// For whatever takes the visitor to a place, which the sidebar would hide.
+export function uncoverMap() {
+  if (coversMap()) showSidebar(false);
+}
+
+$("menuBtn").addEventListener("click", () => {
+  showSidebar(!document.body.classList.contains("sidebar-open"));
+  save();
 });
 
 $("detailClose").addEventListener("click", () => emit("picked", null));

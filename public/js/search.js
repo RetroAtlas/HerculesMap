@@ -1,6 +1,7 @@
 import { $, el, emit } from "./dom.js";
 import { state } from "./state.js";
 import { groups } from "./data.js";
+import { uncoverMap } from "./sidebar.js";
 import { swatch } from "./swatch.js";
 import { centreOn } from "./interaction.js";
 
@@ -88,6 +89,7 @@ function render(list) {
 function choose(i) {
   const r = rows[i];
   if (!r) return;
+  uncoverMap();
   if (r.kind === "goto") centreOn(r.x, r.y, Math.max(state.cam.z, 1));
   else if (r.kind === "level") emit("select-level", r.lvl.id);
   else if (r.kind === "objects") {
