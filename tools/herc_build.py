@@ -87,6 +87,12 @@ def finish_level(w, small, out):
     )
 
 
+def merged(old, new):
+    """The entries of both by id, a new one in place of an old one."""
+    by = {entry["id"]: entry for entry in old + new}
+    return [by[k] for k in sorted(by)]
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--level", type=int)
@@ -113,11 +119,12 @@ def main():
         print("  skipped (ENGINE3, geometry not decoded):",
               ", ".join(f"L{i} {NAMES[i]}" for i in skipped))
     path = os.path.join(a.out, "map_data_herc.json")
+    unplayable = [dict(id=i, name=NAMES[i], engine=ENGINE.get(i, 1)) for i in skipped]
     if a.level is not None and os.path.exists(path):
-        old = json.load(open(path))
-        by = {l["id"]: l for l in old["levels"]}
-        by.update({l["id"]: l for l in levels})
-        levels = [by[k] for k in sorted(by)]
+        with open(path) as f:
+            old = json.load(f)
+        levels = merged(old["levels"], levels)
+        unplayable = merged(old["unplayable"], unplayable)
     data = dict(
         id="herc",
         game="Disney's Hercules Action Game",
@@ -125,7 +132,7 @@ def main():
         strip=STRIP,
         shear=a.shear,
         levels=levels,
-        unplayable=[dict(id=i, name=NAMES[i], engine=ENGINE.get(i, 1)) for i in skipped],
+        unplayable=unplayable,
     )
     os.makedirs(a.out, exist_ok=True)
     with open(path, "w") as f:
