@@ -8,7 +8,7 @@ from herc_disc import open_disc
 from herc_level import Level
 from herc_map import TILE, columns, layer_header
 
-KIND_LAYER_SHIFT = 7          # the object record keeps its layer in bits 7 and up
+LAYER_DEPTH = 128             # from one layer to the next, in level pixels
 
 
 class World:
@@ -25,8 +25,8 @@ class World:
         at = p0 + 10 + back
         out = []
         for k in range(self.nobjects):
-            x, y, f, kind = struct.unpack_from("<4H", self.lv.data, at + 8 * k)
-            out.append(dict(x=x, y=y, layer=f >> KIND_LAYER_SHIFT, kind=kind))
+            x, y, z, kind = struct.unpack_from("<4H", self.lv.data, at + 8 * k)
+            out.append(dict(x=x, y=y, z=z, layer=z // LAYER_DEPTH, kind=kind))
         return out
 
     def cells(self):

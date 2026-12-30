@@ -60,8 +60,9 @@ def a1_entries(lv):
 # into the palette row rather than a catalogue offset.
 FLAT = 0x80
 
-# `corners` are vertex numbers, and one of `cell` and `colour` is None.
-Quad = namedtuple("Quad", "corners cell colour")
+# `corners` are vertex numbers, one of `cell` and `colour` is None, and `depth`
+# says where in its layer the quad is painted.
+Quad = namedtuple("Quad", "corners cell colour depth")
 
 
 def parse_piece(lv, at):
@@ -77,14 +78,14 @@ def parse_piece(lv, at):
         return None
     quads = []
     for j in range(nq):
-        idx, cell, _extra = struct.unpack_from("<IHH", lv.data, qat + 8 * j)
+        idx, cell, _, depth = struct.unpack_from("<IHBB", lv.data, qat + 8 * j)
         v = [(idx >> (6 * m)) & 63 for m in range(4)]
         if max(v) >= nv:
             return None
         if (idx >> 24) & FLAT:
-            quads.append(Quad(v, None, cell))
+            quads.append(Quad(v, None, cell, depth))
             continue
         if cell % CELL:
             return None
-        quads.append(Quad(v, cell // CELL, None))
+        quads.append(Quad(v, cell // CELL, None, depth))
     return [vertex(w) for w in vs], quads

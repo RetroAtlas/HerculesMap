@@ -15,27 +15,27 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from herc_disc import open_disc
 from herc_level import Level
 from herc_world import World
-from herc_render import Painter, crop, blit
+from herc_render import Painter
 from png import write_png
 
 BOX = 128
 SAMPLES = 6
 
 
-def sheet(world, painter, objs):
-    n = min(SAMPLES, len(objs))
-    W, H = BOX * n, BOX
-    out = bytearray(W * H * 4)
-    for i, o in enumerate(objs[:n]):
-        tile = crop(world, o["x"], o["y"], BOX, BOX, painter)
-        blit(out, W, H, tile, BOX, BOX, i * BOX, 0)
-        mid = BOX // 2
+def sheet(painter, objs):
+    tiles = []
+    mid = BOX // 2
+    for o in objs[:SAMPLES]:
+        x, y = painter.place(o["x"], o["y"], o["z"])
+        tile = bytearray(painter.window(int(x) - mid, int(y) - mid, BOX, BOX))
         for d in range(-5, 6):
             for px, py in ((mid + d, mid), (mid, mid + d)):
                 if abs(d) > 1:
-                    p = ((py) * W + i * BOX + px) * 4
-                    out[p:p + 4] = b"\xff\xff\xff\xff"
-    return W, H, bytes(out)
+                    p = (py * BOX + px) * 4
+                    tile[p:p + 4] = b"\xff\xff\xff\xff"
+        tiles.append(tile)
+    return BOX * len(tiles), BOX, b"".join(
+        t[y * BOX * 4:(y + 1) * BOX * 4] for y in range(BOX) for t in tiles)
 
 
 def main():
@@ -54,12 +54,12 @@ def main():
             continue
         d = os.path.join(a.out, f"L{i}")
         os.makedirs(d, exist_ok=True)
-        painter = Painter(lv)
+        painter = Painter(w)
         by = {}
         for o in w.objects:
             by.setdefault(o["kind"], []).append(o)
         for kind, objs in sorted(by.items()):
-            W, H, buf = sheet(w, painter, sorted(objs, key=lambda o: (o["x"], o["y"])))
+            W, H, buf = sheet(painter, sorted(objs, key=lambda o: (o["x"], o["y"])))
             write_png(os.path.join(d, f"kind_{kind:03d}_x{len(objs)}.png"), W, H, buf,
                       keep_alpha=False)
         print(f"  L{i} {lv.name}: {len(by)} kinds -> {d}/")

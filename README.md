@@ -62,7 +62,7 @@ Dependency-free Python 3, standard library only.
 
 | | |
 | --- | --- |
-| `disc.py` `tim.py` `vram.py` `mips.py` | [MetalSlugMap](https://github.com/RetroAtlas/MetalSlugMap)'s, unchanged, so their docstrings speak of that game's disc. Of `vram.py` only `rgba()` is used, of `mips.py` only the decoder, through `herc_code.py`, and of `tim.py` nothing but to show that no level holds a TIM image |
+| `disc.py` `tim.py` `vram.py` `mips.py` | [MetalSlugMap](https://github.com/RetroAtlas/MetalSlugMap)'s, unchanged, so their docstrings speak of that game's disc. Of `vram.py` only the frame buffer and `rgba()` are used, of `mips.py` only the decoder, through `herc_code.py`, and of `tim.py` nothing but to show that no level holds a TIM image |
 | `png.py` | MetalSlugMap's PNG writer, and `oxipng` for what the build writes |
 | `herc_disc.py` | the disc as a directory tree |
 | `herc_code.py` | disassemble and search the four PS-EXEs |

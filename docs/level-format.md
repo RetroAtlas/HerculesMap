@@ -174,14 +174,18 @@ That is the loader at `0x8004620c` reading it, and its second path, at `0x800462
 All 33,420 vertices of the grid pieces keep the rule about the sign.
 
 **A quad is two words.**
-The first packs four 6-bit vertex indices at bits 0, 6, 12 and 18 with flags in the top byte, and the second is a byte offset into the catalogue.
+The first packs four 6-bit vertex indices at bits 0, 6, 12 and 18 with flags in the top byte.
+The second has a byte offset into the catalogue in its low half and a depth in its top byte, and the byte between is not read.
 All 13,386 textured quads name an offset that is a multiple of 12 and inside the catalogue's region.
 
 **Bit 7 of the flags marks a quad of one flat colour**, 396 of them in the nine levels.
-The renderer's path at `0x80045c4c` takes the second word's low byte as a place on the last row of the texture page at `x=768, y=256`, read at eight bits, and the row holds 0 to 255 in order, so the byte is itself a colour's number in the bank's row.
+The renderer's path at `0x80045c4c` takes the second word's low half as a place on the last row of the texture page at `x=768, y=256`, read at eight bits, and the row holds 0 to 255 in order, so the byte is itself a colour's number in the bank's row.
 None of the 396 holds more than 255.
 
 The vertices go through the geometry coprocessor (`RTPS`), so the game draws in perspective, and the primitive is `0x2c` (`POLY_FT4`) or `0x3c` (`POLY_GT4`).
+
+**A quad is seen from one side.**
+The renderer takes the turn of its corners 0, 1 and 2 on the screen (`NCLIP`) and leaves it out where they run clockwise, or, in a mirrored piece, where they run the other way.
 
 ### Grid pieces
 
@@ -197,9 +201,19 @@ Medusa Battle's first is a slab of grey-green temple stone of 20 vertices and 20
 
 ### Depth
 
-Pieces are not flat: z runs from -128 to 126 in them, and the projection distance is 1,000, set at `0x80068b04`.
-A floor is a surface seen at an angle, which a plain x and y drawing would collapse to a line, so `tools/herc_render.py` moves a vertex up by 0.30 of its z.
-That is the map's way of showing a level as one picture and not the game's camera.
+A level is solid.
+Its layers stand 128 units behind one another and the pieces reach from 128 units before their own layer to 126 behind it, so a floor is a surface, which a plain x and y drawing would collapse to a line.
+
+The camera looks straight ahead, with no tilt, through a projection distance of 320, set at `0x800585c0`.
+The 1,000 at `0x80068b04` is the library's default and lasts until then.
+
+**What hides what is a matter of the order things are painted in**, since the console has no depth buffer.
+The renderer gives every layer 64 slots of its list, puts a quad in one of them by its depth byte, which is 32 to 95, and the list is painted from its far end (`0x80045c1c`).
+Of two quads in one slot the one added last is painted first.
+
+`tools/herc_render.py` keeps that order and the rule about sides but not the camera.
+It looks along parallel lines, from the front and a little above, and moves a point up by a quarter of its depth, 32 pixels for a layer.
+A place is then where its numbers say all along the level, and a floor still shows its surface.
 
 ## The tile grid
 
@@ -311,3 +325,4 @@ They are not meshes either: 0.6 to 7.7% of a bank's words read as vertices, wher
 ## Where the map departs from this
 
 - The map shows a level as one flat picture, which the game's camera never does: [Depth](#depth) says how a point is placed.
+- What rises above a level's first row is cut off: up to 292 pixels of treetops in Forest of Centaurs, and less in three other levels.

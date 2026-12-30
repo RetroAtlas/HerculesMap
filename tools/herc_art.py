@@ -10,9 +10,10 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from herc_disc import open_disc
-from herc_level import (Level, ATLAS, ATLAS2, ATLAS_ROWS, ATLAS_TEXELS, PAGE_TEXELS, PAGE_X0)
+from herc_level import (Level, ATLAS, ATLAS2, CLUTS, ATLAS_ROWS, ATLAS_TEXELS, PAGE_TEXELS,
+                        PAGE_X0)
 from png import write_png
-from vram import rgba
+from vram import Vram, rgba
 
 CLUT_COLS = 16                         # the bank is 256 halfwords wide, so 16 palettes per row
 # A column is one palette and a row is a shade level: the renderer picks its
@@ -39,12 +40,14 @@ def atlas_bytes(lv):
     return lv.data[lv.atlas:lv.atlas + ATLAS["w"] * ATLAS["h"] * 2]
 
 
-def atlas2_bytes(lv):
-    return lv.data[lv.atlas2:lv.atlas2 + ATLAS2["w"] * ATLAS2["h"] * 2]
-
-
-def texel8(atlas, x, y, width):
-    return atlas[y * width + x]
+def video_memory(lv):
+    """The console's video memory with the level's three uploads in it."""
+    v = Vram()
+    for at, r in ((lv.atlas, ATLAS), (lv.atlas2, ATLAS2), (lv.clut, CLUTS)):
+        size = r["w"] * r["h"] * 2
+        # a file can end before the second slice does
+        v.blit(r["vram_x"], r["vram_y"], r["w"], r["h"], lv.data[at:at + size].ljust(size, b"\0"))
+    return v
 
 
 def catalogue(lv):
