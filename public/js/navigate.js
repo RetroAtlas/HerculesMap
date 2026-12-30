@@ -53,6 +53,7 @@ export function applyHash() {
   }
   clampCam();
   draw();
+  writeHash();
   return true;
 }
 
