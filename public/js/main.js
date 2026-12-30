@@ -41,7 +41,7 @@ Promise.all([loadJson("map_data_herc.json"), loadJson("annotations.json", {})]).
     $("about").innerHTML =
       `${mapped} of the ${mapped + unmapped} levels of <em>${data.game}</em>, ${data.platform}, ` +
       `read straight off the disc. The other ${unmapped} are 3D and not mapped. ` +
-      `The game numbers its kinds of object and names none, so most go by number here.`;
+      `The game numbers its kinds of object and names none, so many go by number here.`;
     buildLevels();
     resize();
     if (!applyHash()) selectLevel(data.levels[0].id);

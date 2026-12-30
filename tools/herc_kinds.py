@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Contact sheets for naming object kinds.
+"""Contact sheets of where each kind of object stands.
 
-The game numbers its objects and names none of them, so a kind is told by what
-it sits on. This writes one image per kind: a row of crops of the level around
-the first few of them, with the kind number in the filename.
+The game numbers its objects and names none of them, and a level's artwork holds
+none. This writes one image per kind, a row of crops of the level around the first
+few of them, which tells where to look in the running game. The filename has the
+kind's number, its type and how many there are.
 
     python3 tools/herc_kinds.py --level 1
 """
@@ -13,6 +14,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from herc_disc import open_disc
+from herc_engine import kinds
 from herc_level import Level
 from herc_world import World
 from herc_render import Painter, on_black
@@ -58,9 +60,10 @@ def main():
         by = {}
         for o in w.objects:
             by.setdefault(o["kind"], []).append(o)
+        types = {k: f"_type_{kind.type:04x}" for k, kind in kinds(disc, i, by).items()}
         for kind, objs in sorted(by.items()):
             W, H, buf = sheet(painter, sorted(objs, key=lambda o: (o["x"], o["y"])))
-            write_png(os.path.join(d, f"kind_{kind:03d}_x{len(objs)}.png"), W, H, buf)
+            write_png(os.path.join(d, f"kind_{kind:03d}{types.get(kind, '')}_x{len(objs)}.png"), W, H, buf)
         print(f"  L{i} {lv.name}: {len(by)} kinds -> {d}/")
 
 

@@ -87,7 +87,7 @@ The atlas and the bank have these sizes in all twelve levels, and the three `i1.
 The second slice is the backdrop's art, and nothing in the tile grids draws from it.
 
 The word at `0x04` is the **resident** size.
-The loader at `0x80038fb0` makes room for `((resident >> 11) + 2) << 11` bytes, and the [tile grids](#the-tile-grid) lie past the resident part.
+The loader at `0x80038fb0` makes room for `((resident >> 11) + 2) << 11` bytes.
 
 The upload routine names the destinations in video memory:
 
@@ -204,7 +204,7 @@ The second has a byte offset into the catalogue in its low half and a depth in i
 All 13,386 textured quads name an offset that is a multiple of 12 and inside the catalogue's region.
 
 **Bit 7 of the flags marks a quad of one flat colour**, 396 of them in the nine levels.
-The renderer's path at `0x80045c4c` takes the second word's low half as a place on the last row of the texture page at `x=768, y=256`, read at eight bits, and the row holds 0 to 255 in order, so the byte is itself a colour's number in the bank's row.
+The renderer's path at `0x80045c4c` takes the second word's low half as a place on the [row of numbers](#the-palette-bank) under the bank, so the byte is itself a colour's number in the bank's row.
 None of the 396 holds more than 255.
 
 **Bit 5 marks one that is [see-through](drawing.md#see-through-quads)**, 235 of them, in five levels.
@@ -247,7 +247,7 @@ The heights are stored right to left, so it turns a place `x` in the cell into `
 The layer header is at the first pointer past the fixed fields: `u16 layers, u16 sections, u16 width, u16 height, u16 objects, s16 back`, the width and height in cells.
 A `u32` for each layer follows, its depth behind the layer before: 0 for the first and 128 for every other.
 
-**The grids are the part of the file past the resident size**, in sections along the level, and the header ends in a directory of them, twelve bytes each:
+**The grids are the part of the file past the [resident size](#the-level-file)**, in sections along the level, and the header ends in a directory of them, twelve bytes each:
 
 ```
 u16 sector      where the section is in the file, in units of 2,048 bytes
@@ -288,15 +288,28 @@ The depth is a multiple of 128 in all but five of the 1,412 objects, and the fiv
 An object stands in the cell it is nearest to: the look-up of its light (`0x80048b44`) takes layer `(z + 64) >> 7`, row `(y + 32) >> 6` and column `x >> 6`.
 
 **No name for a kind has turned up, but a type number has.**
-The routine at `0x80055cd0` looks each object's kind up in a table of ten-byte records, `s16 x, s16 y, s16 z, u16, u16 type`, and adds the first three to the object's place.
+The routine at `0x80055cd0` looks each object's kind up in a table of ten-byte records, `s16 x, s16 y, s16 z, u16 value, u16 type`, and adds the first three to the object's place.
 27 kinds move their objects so, by 64 units at the most, but for the two of Hydra Battle, which go three layers further in.
 That table is in the level's overlay.
 Overlays load at `0x80074a84`, where their own calls land on the starts of their own functions, and eight of ENGINE1's nine levels have a record, 72 bytes each from `0x8006c44c`, that points into theirs at `+0x40`.
 Nessus Battle has none, its overlay being the bare return.
 
 So a kind means what its level's overlay says: 54 is type `0x2019` in Training Ground, `0x26` in Forest of Centaurs and `0x101d` in Visit to Thebes.
-Types recur from level to level, and the routine counts two of them wherever they stand:
-`0x2018`, which is kind 55 in Training Ground, 1 in Forest of Centaurs and 85 in Visit to Thebes, and `0x2019`, which is 54, 2 and 84.
+A type is a number for the code that runs the object, and where that code is the engine's, the type means the same in every level.
+What a pick-up does at Hercules' touch is a jump table at `0x80071ed4`, for the types from `0x2002` to `0x201d`, and the running game bears it out:
+
+| Type | |
+| --- | --- |
+| `0x2002` | the action figure, which makes the health bar 32 longer |
+| `0x200a` | the golden bolt that ends a level, by code of its own (`0x80061d04`) |
+| `0x200b` | a letter of HERCULES, whose place in the word is the kind's `value` |
+| `0x2012` | the vase with a life in it |
+| `0x2013` | Herculade, 32 health |
+| `0x2014` to `0x2017` | the helmet and the lightning, fireball and sonic swords, 128 of each |
+| `0x2018`, `0x2019` | a gold and a silver coin, counted at `0x80034f28` and `0x80034f24` |
+| `0x201a` to `0x201d` | the four password vases, a bit each at `0x80034f21` |
+| `0x400a` | where the level starts |
+| `0x400b` to `0x400f` | Hermes' checkpoints |
 
 **Type 0 is an empty slot of the table.**
 All six objects of Medusa Battle are of such kinds and one of Battle of Titans, and in the running game nothing stands at their places.
@@ -332,7 +345,7 @@ They are not meshes either: 0.6 to 7.7% of a bank's words read as vertices, wher
 
 ## Not read yet
 
-- What a type is: the code behind each is in the overlays and the engines, and no table found so far names one.
+- What the other types are: the code of most is in the overlays.
 - Where a batch of `a2` stands in a level.
 - The 48-byte records in ENGINE3's chunks, and with them the three levels the map leaves out.
 - How the sprite banks are compressed.

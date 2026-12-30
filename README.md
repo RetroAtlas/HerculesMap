@@ -23,18 +23,18 @@ What the disc holds, and what each reading of it rests on, is in [docs/level-for
 ## Object names
 
 The game numbers its objects and **names none of them**.
-A kind's meaning is decided by the level's own code overlay (`/OV/OV<n>.`), not by any table in the engine, so recovering names means disassembling twelve overlays, which has not been done.
+A table in each level's code overlay (`/OV/OV<n>.`) gives every kind a [type](docs/level-format.md#objects).
+The types of the pick-ups, the start and the checkpoints are the engine's and mean the same in every level; most of the others lead into the overlay's own code, which has not been read.
 
 Kinds keep the game's own numbers, and [`public/annotations.json`](public/annotations.json) holds the names found so far, for one level or for all of them.
 The viewer falls back to `Kind 12` for anything unnamed.
 OddworldMap curates its place names the same way.
 
-What an object stands on is the evidence for its name, and two things show it:
+A name goes in only where the code says what a thing does or the running game shows what it is.
+The artwork behind a marker says neither, since the map draws no objects, but it tells where to look in the game, and two things show it:
 
 - the map's detail panel crops the artwork around whatever you select;
-- `python3 tools/herc_kinds.py` writes one image per kind to `out/kinds/L<n>/`, a row of crops around the first few of them, with the kind number and instance count in the filename.
-
-A name goes in only where the artwork settles it.
+- `python3 tools/herc_kinds.py` writes one image per kind to `out/kinds/L<n>/`, a row of crops around the first few of them, with the kind's number, its type and how many there are in the filename.
 
 ## Rebuilding from the disc
 
@@ -76,7 +76,7 @@ Dependency-free Python 3, standard library only.
 | `herc_backdrop.py` | the picture behind a level, and where the map puts it |
 | `herc_render.py` | the rasteriser the build uses, which also draws any window of a level |
 | `herc_build.py` | image strips + `map_data_herc.json` |
-| `herc_kinds.py` | per-kind contact sheets, for naming objects |
+| `herc_kinds.py` | contact sheets of where each kind of object stands |
 | `serve.py` | local static server, caching off |
 
 ## Checks

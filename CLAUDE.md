@@ -30,7 +30,7 @@ a new finding goes there and not here.
 - Images are compressed on the way out, never in a follow-up commit: `tools/herc_build.py` runs `oxipng` over each image it writes, through `tools/png.py`.
   Without `oxipng` on PATH the build still produces a correct file, only a larger one, so do not commit one built that way.
 - `public/annotations.json` is the opposite: hand-curated, never generated.
-  A kind goes in it only once its artwork settles what it is.
+  A kind goes in it only once the code or the running game settles what it is, and never by the artwork it stands before.
 - Everything game-specific carries its prefix (`herc`) in files, identifiers and paths.
 - Tooling is dependency-free Python 3, standard library only.
 - The disc is never committed, and `.gitignore` keeps `*.bin` out.
